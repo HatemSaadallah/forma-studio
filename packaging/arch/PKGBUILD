@@ -1,0 +1,31 @@
+# Maintainer: Hatem Saadallah <26145787+HatemSaadallah@users.noreply.github.com>
+pkgname=forma-studio
+pkgver=0.4.2
+pkgrel=1
+pkgdesc="Agent-native 3D video studio, watertight pure-Rust CAD kernel, and multilingual TTS engine"
+arch=('x86_64' 'aarch64')
+url="https://github.com/HatemSaadallah/forma-studio"
+license=('GPL-3.0-or-later')
+depends=('gcc-libs' 'glibc')
+makedepends=('cargo')
+optdepends=(
+  'python: required for free Edge Neural TTS & headless MP4 rendering'
+  'ffmpeg: optional MP4 encoding via forma-studio shorts'
+)
+source=("${pkgname}-${pkgver}.tar.gz::https://github.com/HatemSaadallah/forma-studio/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo build --release --locked -p forma-cli -p forma-mcp -p forma-studio
+}
+
+package() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+  install -Dm755 "target/release/forma-studio" "${pkgdir}/usr/bin/forma-studio"
+  install -Dm755 "target/release/forma" "${pkgdir}/usr/bin/forma"
+  install -Dm755 "target/release/forma-mcp" "${pkgdir}/usr/bin/forma-mcp"
+  install -Dm644 "packaging/linux/forma-studio.desktop" "${pkgdir}/usr/share/applications/forma-studio.desktop"
+  install -Dm644 "LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

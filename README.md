@@ -28,6 +28,25 @@
 
 ---
 
+## Install & Multi-OS CI/CD Distribution
+
+Pre-built native packages for **Windows**, **macOS**, **Debian/Ubuntu**, **Fedora/RHEL**, and **Arch Linux** are automatically built and published via [`.github/workflows/studio-release.yml`](.github/workflows/studio-release.yml), alongside continuous multi-OS tests in [`.github/workflows/studio-ci.yml`](.github/workflows/studio-ci.yml) and the product landing page in [`site/index.html`](site/index.html) (deployed via [`.github/workflows/pages.yml`](.github/workflows/pages.yml)).
+
+| Platform | One-Line / Package Install | Artifacts Built by CI/CD |
+|---|---|---|
+| **Windows (x86_64)** | `irm https://hatemsaadallah.github.io/forma-studio/install.ps1 \| iex` (or local `.\packaging\install.ps1 -LocalBinDir .\target\release`) | NSIS `-setup.exe`, `.zip`, `install.ps1` |
+| **macOS (arm64 + x86_64)** | `curl -fsSL https://hatemsaadallah.github.io/forma-studio/install.sh \| sh` | Universal `.pkg`, `.tar.gz`, [`forma-studio.rb`](packaging/homebrew/forma-studio.rb) |
+| **Debian / Ubuntu** | `sudo apt install ./forma-studio_<ver>_amd64.deb` | `.deb` + `.desktop` launcher, `.tar.gz` |
+| **Fedora / RHEL** | `sudo dnf install ./forma-studio-<ver>-1.x86_64.rpm` | `.rpm` (`fedora:41`), `.tar.gz` |
+| **Arch Linux** | `sudo pacman -U ./forma-studio-<ver>-1-x86_64.pkg.tar.zst` (or `makepkg -si` in [`packaging/arch/`](packaging/arch/PKGBUILD)) | `.pkg.tar.zst`, `PKGBUILD` |
+
+To cut a new multi-OS GitHub Release, push a version tag:
+```bash
+git tag v0.4.2 && git push origin v0.4.2
+```
+
+---
+
 ## Using the Full HyperFrames Studio UI & Agent (`hyperframes/`)
 
 This repository includes the full open-source [**HyperFrames**](https://github.com/heygen-com/hyperframes) monorepo inside [`hyperframes/`](hyperframes/) — complete with its **Studio UI** (`packages/studio`), **Studio Server** (`packages/studio-server`), **Producer / Renderer** (`packages/producer`), **Registry**, and **Agent Skills** (`skills/`) — extended with our custom **[`forma-3d` Skill](hyperframes/skills/forma-3d/SKILL.md)** and a working **Forma 3D × Three.js PBR HyperFrames Composition** ([`hyperframes/examples/forma-3d-short/`](hyperframes/examples/forma-3d-short/index.html)):

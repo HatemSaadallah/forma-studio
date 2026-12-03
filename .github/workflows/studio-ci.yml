@@ -1,0 +1,32 @@
+name: Forma Studio CI
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "packaging/**"
+      - ".github/workflows/studio-*.yml"
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-14, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run forma-studio unit & HTTP integration tests
+        run: cargo test -p forma-studio
+      - name: Run core forma-lang tests
+        run: cargo test -p forma-lang -p forma-cli -p forma-mcp
+      - name: Verify release build
+        run: cargo build --release -p forma-studio -p forma-cli -p forma-mcp

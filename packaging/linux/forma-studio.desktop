@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Forma Studio
+Comment=Agent-native 3D video generator, CAD studio, and YouTube Shorts engine built in Rust
+Exec=forma-studio preview
+Terminal=false
+Type=Application
+Categories=Graphics;3DGraphics;AudioVideo;Development;
+Keywords=3d;cad;video;ai;shorts;forma;hyperframes;
+StartupNotify=true

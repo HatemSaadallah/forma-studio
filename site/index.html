@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Forma Studio — Pure-Rust 3D Video &amp; CAD Studio</title>
+  <meta name="description" content="HyperFrames for 3D Video. Pure-Rust watertight 3D modeling, cinematic WebGL2 PBR, articulated characters, word-synced multilingual neural TTS, and deterministic YouTube Shorts rendering." />
+  <style>
+    :root {
+      --bg: #07090f;
+      --bg-elev: #0e131f;
+      --bg-card: #121827;
+      --bg-code: #090d16;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --subtle: #64748b;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --maxw: 1160px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(900px 520px at 15% -8%, rgba(56, 189, 248, 0.14), transparent 60%),
+        radial-gradient(760px 460px at 88% 4%, rgba(99, 102, 241, 0.14), transparent 58%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    code, pre { font-family: var(--font-mono); }
+
+    .container {
+      width: 100%;
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 9, 15, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 20px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-size: 16px;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.32);
+      font-size: 14px;
+      font-weight: 800;
+      color: #050810;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elev);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .btn:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: #151c2e;
+      transform: translateY(-1px);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      border-color: transparent;
+      color: #04070e;
+      box-shadow: 0 8px 28px rgba(56, 189, 248, 0.24);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #56ccfb, #7579f7);
+      border-color: transparent;
+    }
+    .btn-sm { padding: 7px 13px; font-size: 13px; }
+
+    /* Hero */
+    .hero {
+      padding: 76px 0 48px;
+      text-align: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: rgba(56, 189, 248, 0.08);
+      color: #bae6fd;
+      font-size: 12.5px;
+      font-weight: 500;
+      margin-bottom: 22px;
+    }
+    .pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+    h1 {
+      margin: 0 auto 18px;
+      max-width: 820px;
+      font-size: clamp(36px, 5.4vw, 62px);
+      line-height: 1.06;
+      letter-spacing: -0.035em;
+      font-weight: 800;
+    }
+    .gradient-text {
+      background: linear-gradient(95deg, #f8fafc 10%, #7dd3fc 52%, #a5b4fc 95%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      margin: 0 auto 30px;
+      max-width: 680px;
+      font-size: clamp(16px, 1.8vw, 18.5px);
+      color: var(--muted);
+    }
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 40px;
+    }
+
+    /* Quick Install Widget */
+    .install-box {
+      max-width: 820px;
+      margin: 0 auto 36px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+      text-align: left;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+    }
+    .os-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid var(--border);
+    }
+    .os-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .os-tab:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+    .os-tab.active {
+      color: #e0f2fe;
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .install-body {
+      padding: 16px 18px 18px;
+    }
+    .cmd-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 13px 14px;
+    }
+    .cmd-code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 0;
+    }
+    .copy-btn {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: #bae6fd; }
+    .install-note {
+      margin: 10px 2px 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .install-note a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+    /* Stats strip */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      max-width: 880px;
+      margin: 0 auto;
+    }
+    .stat {
+      background: rgba(18, 24, 39, 0.7);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      text-align: center;
+    }
+    .stat strong {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .stat span {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Sections */
+    section { padding: 72px 0; }
+    .section-head {
+      max-width: 680px;
+      margin-bottom: 36px;
+    }
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.4vw, 38px);
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .section-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    /* Showcase */
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+    .showcase-stage {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .showcase-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .lights { display: inline-flex; gap: 6px; }
+    .lights i {
+      width: 10px; height: 10px; border-radius: 50%; display: block;
+      background: rgba(148, 163, 184, 0.35);
+    }
+    .showcase-stage img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      display: block;
+      background: #050810;
+    }
+    .showcase-caption {
+      padding: 16px 18px;
+      border-top: 1px solid var(--border);
+    }
+    .showcase-caption h3 { margin: 0 0 6px; font-size: 16px; }
+    .showcase-caption p { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+    .showcase-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .scene-card {
+      text-align: left;
+      width: 100%;
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .scene-card:hover { border-color: rgba(56, 189, 248, 0.4); }
+    .scene-card.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .scene-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--emerald);
+      margin-bottom: 6px;
+    }
+    .scene-card h4 { margin: 0 0 6px; font-size: 15px; }
+    .scene-card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    /* Feature Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+    .card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #7dd3fc;
+      font-size: 17px;
+      margin-bottom: 14px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 16.5px; letter-spacing: -0.015em; }
+    .card p { margin: 0; font-size: 14px; color: var(--muted); }
+
+    /* Workflow split */
+    .workflow-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .code-panel {
+      background: var(--bg-code);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .code-head {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .code-panel pre {
+      margin: 0;
+      padding: 18px;
+      font-size: 13px;
+      line-height: 1.65;
+      overflow-x: auto;
+      color: #cbd5e1;
+    }
+    .kw { color: #7dd3fc; }
+    .str { color: #86efac; }
+    .cm { color: #64748b; }
+
+    /* Platform Matrix */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      text-align: left;
+    }
+    th, td {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    tr:last-child td { border-bottom: none; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      color: #c7d2fe;
+    }
+    .badge-ok {
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.3);
+      color: #6ee7b7;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 0 48px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .footer-links a:hover { color: var(--text); }
+
+    @media (max-width: 920px) {
+      .showcase-grid, .workflow-grid { grid-template-columns: 1fr; }
+      .features-grid { grid-template-columns: repeat(2, 1fr); }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 600px) {
+      .features-grid { grid-template-columns: 1fr; }
+      .hero { padding-top: 52px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">
+        <span class="brand-mark">F</span>
+        <span>Forma Studio</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#showcase">Showcase</a>
+        <a href="#features">Capabilities</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#platforms">Downloads</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-sm" href="https://github.com/HatemSaadallah/forma-studio" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="#install">Install</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="pill">
+          <span class="dot"></span>
+          <span>v0.4.2 &middot; Pure Rust &middot; Windows, macOS, Debian, Fedora &amp; Arch</span>
+        </div>
+        <h1>
+          <span class="gradient-text">HyperFrames for 3D Video.</span><br />
+          Built in Pure Rust.
+        </h1>
+        <p class="hero-sub">
+          Create watertight 3D worlds, animated articulated characters, word-synced multilingual voiceovers,
+          and deterministic 1080&times;1920 YouTube Shorts from version-controlled code &mdash; with an interactive
+          PBR studio GUI and autonomous AI Director.
+        </p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href="#install">Install Forma Studio</a>
+          <a class="btn" href="https://github.com/HatemSaadallah/forma-studio/releases/latest" target="_blank" rel="noopener">All Releases</a>
+          <a class="btn" href="#showcase">See Live Renders</a>
+        </div>
+
+        <div id="install" class="install-box">
+          <div class="os-tabs" role="tablist" aria-label="Operating System Installer">
+            <button class="os-tab active" data-os="windows" role="tab">Windows</button>
+            <button class="os-tab" data-os="macos" role="tab">macOS</button>
+            <button class="os-tab" data-os="debian" role="tab">Debian / Ubuntu</button>
+            <button class="os-tab" data-os="fedora" role="tab">Fedora / RHEL</button>
+            <button class="os-tab" data-os="arch" role="tab">Arch Linux</button>
+            <button class="os-tab" data-os="source" role="tab">From Source</button>
+          </div>
+          <div class="install-body">
+            <div class="cmd-row">
+              <pre class="cmd-code" id="install-cmd"></pre>
+              <button class="copy-btn" id="copy-btn" type="button">Copy</button>
+            </div>
+            <div class="install-note">
+              <span id="install-desc"></span>
+              <a id="install-link" href="https://github.com/HatemSaadallah/forma-studio/releases/latest" target="_blank" rel="noopener">Release downloads &rarr;</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <strong>~2 MB</strong>
+            <span>Single-binary Rust engine</span>
+          </div>
+          <div class="stat">
+            <strong>WT=ok</strong>
+            <span>Guaranteed watertight 3D</span>
+          </div>
+          <div class="stat">
+            <strong>Word-Synced</strong>
+            <span>Neural TTS + RTL Arabic</span>
+          </div>
+          <div class="stat">
+            <strong>5 OS Targets</strong>
+            <span>Automated CI/CD releases</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="showcase">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow">Rendered Directly From Forma Studio</div>
+          <h2>From Parametric CAD to 60-Second 3D YouTube Shorts</h2>
+          <p>Every frame below is generated from pure-Rust watertight geometry, rendered with Cook-Torrance GGX PBR, 2048&times;2048 PCF soft shadows, selective bloom, and timeline-driven cameras.</p>
+        </div>
+
+        <div class="showcase-grid">
+          <div class="showcase-stage">
+            <div class="showcase-bar">
+              <span class="lights"><i></i><i></i><i></i></span>
+              <span id="stage-file">demo-arabic-short/timeline.json &middot; 1080&times;1920 9:16</span>
+            </div>
+            <img id="stage-img" src="assets/studio_arabic_short_frame.png" alt="Forma Studio 3D Video Render" />
+            <div class="showcase-caption">
+              <h3 id="stage-title">60s Arabic 3D News Explainer &mdash; Strait of Hormuz</h3>
+              <p id="stage-desc">Animated 3D maritime corridor, tankers, articulated anchor character, animated water shader, and exact millisecond WordBoundary RTL Arabic captions synced to neural TTS.</p>
+            </div>
+          </div>
+
+          <div class="showcase-list">
+            <button class="scene-card active" data-scene="arabic" type="button">
+              <span class="scene-tag">YouTube Short &middot; Arabic RTL</span>
+              <h4>60s Middle East 3D News Short</h4>
+              <p>Single-stream neural Arabic voiceover with exact word-level caption highlighting, stat cards, and multi-camera tracking shots.</p>
+            </button>
+            <button class="scene-card" data-scene="character" type="button">
+              <span class="scene-tag">Character Rig &middot; 3D Animation</span>
+              <h4>Forma-Bot &amp; Quantum Core Stage</h4>
+              <p>Hierarchical articulated 3D host rig (torso, head, arms, visor) animated via JSON keyframes with voiceover lip/gesture cadence.</p>
+            </button>
+            <button class="scene-card" data-scene="cad" type="button">
+              <span class="scene-tag">Parametric CAD &middot; 10 Parts</span>
+              <h4>Vacuum-Tube DAC Headphone Amp</h4>
+              <p>Multi-file @include assembly with live parameter sliders, watertight manifold verification, and instant GLB / STEP / 3MF / SVG export.</p>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow">Engine Architecture</div>
+          <h2>Everything Needed for Agent-Native 3D Video Production</h2>
+          <p>Zero external browser build steps, zero Electron bloat, and deterministic output across CLI, MCP, and HyperFrames.</p>
+        </div>
+
+        <div class="features-grid">
+          <div class="card">
+            <div class="card-icon">&#9670;</div>
+            <h3>Watertight Polyhedral Kernel</h3>
+            <p>Model multi-part 3D props, stages, and characters in <code>Forma-Pipe</code> with exact CSG booleans, bevels, lofts, and instant <code>WT=ok NM=0</code> verification.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">&#9728;</div>
+            <h3>Cinematic WebGL2 PBR Engine</h3>
+            <p>Cook-Torrance GGX microfacet shading, 2048&times;2048 PCF soft shadow maps, procedural studio softbox IBL, ACES Filmic tone mapping, animated water, and bloom.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">&#9654;</div>
+            <h3>Multi-Track 3D Timeline</h3>
+            <p>Keyframe camera shots, hierarchical character rigs, part animations, HyperFrames-style lower-thirds/stat overlays, and scrubbable playback inside one studio UI.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">&#9834;</div>
+            <h3>Word-Synced Neural TTS</h3>
+            <p>Built-in Rust TTS supporting Microsoft Edge neural voices (free, zero-key), OpenAI, and ElevenLabs &mdash; capturing exact <code>WordBoundary</code> timestamps with full RTL Arabic support.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">&#10022;</div>
+            <h3>HyperFrames + AI Director</h3>
+            <p>Includes vendored HyperFrames Studio integration, <code>forma-3d</code> skill pack, and an autonomous Rust AI Director agent (OpenAI, Anthropic, Gemini, Ollama, OpenRouter).</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">&#8681;</div>
+            <h3>Deterministic Video &amp; CAD Export</h3>
+            <p>Export frame-accurate 1080&times;1920 H.264+AAC <code>.mp4</code> Shorts via headless frame stepping, plus <code>.glb</code>, <code>.step</code>, <code>.3mf</code>, <code>.stl</code>, and dimensioned <code>.svg</code> blueprints.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workflow">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow">Developer &amp; Agent Workflow</div>
+          <h2>From Prompt to Published 3D Short in 4 Commands</h2>
+          <p>Every project is a clean Git repository of <code>.forma</code> parts, <code>timeline.json</code>, and generated voiceover tracks.</p>
+        </div>
+
+        <div class="workflow-grid">
+          <div class="code-panel">
+            <div class="code-head">
+              <span>Terminal &mdash; Create, Voice, Preview &amp; Render</span>
+              <span>CLI</span>
+            </div>
+            <pre><code><span class="cm"># 1. Scaffold a 9:16 3D YouTube Short project</span>
+forma-studio init my-short --template short
+
+<span class="cm"># 2. Generate word-synced neural voiceover (EN, AR, FR, ...)</span>
+forma-studio tts my-short \
+  --provider edge --voice ar-EG-ShakirNeural \
+  --text <span class="str">"مضيق هرمز... شريان الطاقة العالمي في ستين ثانية."</span>
+
+<span class="cm"># 3. Open the live PBR Studio + Timeline GUI</span>
+forma-studio preview my-short
+
+<span class="cm"># 4. Build deterministic Shorts pack &amp; MP4</span>
+forma-studio shorts my-short</code></pre>
+          </div>
+
+          <div class="code-panel">
+            <div class="code-head">
+              <span>assembly.forma &mdash; Pure-Rust 3D Scene</span>
+              <span>Forma-Pipe</span>
+            </div>
+            <pre><code><span class="kw">@include</span> <span class="str">"parts/stage.forma"</span>
+<span class="kw">@include</span> <span class="str">"parts/robo_host.forma"</span>
+
+<span class="cm">// Procedural watertight hero prop</span>
+core = icosphere(0.55, 2)
+  | mat(<span class="str">"cyan_glow"</span>, color=(0.15, 0.88, 1.0), metallic=0.2, roughness=0.1)
+  | move(0, 0, 1.85)
+
+ring = torus(0.88, 0.08, 36, 16)
+  | mat(<span class="str">"gold"</span>, color=(0.95, 0.74, 0.25), metallic=0.95, roughness=0.18)
+  | move(0, 0, 1.85)</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="platforms">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow">Multi-OS CI/CD Distribution</div>
+          <h2>Native Packages Built Automatically for Every Desktop OS</h2>
+          <p>Every tagged release compiles and packages signed-checksum artifacts via GitHub Actions across Windows, macOS, Debian/Ubuntu, Fedora/RHEL, and Arch Linux.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Platform</th>
+                <th>Architecture</th>
+                <th>Artifacts</th>
+                <th>Includes</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Windows 10 / 11</strong></td>
+                <td><code>x86_64</code></td>
+                <td><span class="badge">NSIS -setup.exe</span> <span class="badge">.zip</span> <span class="badge">install.ps1</span></td>
+                <td><code>forma-studio</code>, <code>forma</code>, <code>forma-mcp</code> + PATH &amp; Start Menu</td>
+                <td><span class="badge badge-ok">CI/CD Ready</span></td>
+              </tr>
+              <tr>
+                <td><strong>macOS</strong></td>
+                <td><code>arm64</code> + <code>x86_64</code></td>
+                <td><span class="badge">Universal .pkg</span> <span class="badge">.tar.gz</span> <span class="badge">Homebrew</span></td>
+                <td>Universal lipo binary + <code>install.sh</code></td>
+                <td><span class="badge badge-ok">CI/CD Ready</span></td>
+              </tr>
+              <tr>
+                <td><strong>Debian / Ubuntu</strong></td>
+                <td><code>x86_64</code></td>
+                <td><span class="badge">.deb</span> <span class="badge">.tar.gz</span></td>
+                <td><code>/usr/bin/*</code> + XDG <code>.desktop</code> launcher</td>
+                <td><span class="badge badge-ok">CI/CD Ready</span></td>
+              </tr>
+              <tr>
+                <td><strong>Fedora / RHEL</strong></td>
+                <td><code>x86_64</code></td>
+                <td><span class="badge">.rpm</span> <span class="badge">.tar.gz</span></td>
+                <td>Built in <code>fedora:41</code> container + <code>.desktop</code></td>
+                <td><span class="badge badge-ok">CI/CD Ready</span></td>
+              </tr>
+              <tr>
+                <td><strong>Arch Linux</strong></td>
+                <td><code>x86_64</code></td>
+                <td><span class="badge">.pkg.tar.zst</span> <span class="badge">PKGBUILD</span></td>
+                <td>Built in <code>archlinux:latest</code> + <code>makepkg</code> recipe</td>
+                <td><span class="badge badge-ok">CI/CD Ready</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong>Forma Studio</strong> &mdash; Pure-Rust 3D Video &amp; CAD Studio.
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/HatemSaadallah/forma-studio" target="_blank" rel="noopener">Repository</a>
+        <a href="https://github.com/HatemSaadallah/forma-studio/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/HatemSaadallah/forma-studio/actions" target="_blank" rel="noopener">CI/CD Pipelines</a>
+        <a href="#install">Install</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const REPO = "HatemSaadallah/forma-studio";
+    const RELEASE_URL = `https://github.com/${REPO}/releases/latest`;
+    const PAGES_BASE = "https://hatemsaadallah.github.io/forma-studio";
+
+    const INSTALLERS = {
+      windows: {
+        cmd: `irm ${PAGES_BASE}/install.ps1 | iex`,
+        desc: "Installs forma-studio, forma, and forma-mcp into %LOCALAPPDATA%\\FormaStudio\\bin, updates PATH, and adds Start Menu & Desktop shortcuts. Or run the NSIS -setup.exe installer.",
+        linkText: "Download Windows -setup.exe / .zip \u2192"
+      },
+      macos: {
+        cmd: `curl -fsSL ${PAGES_BASE}/install.sh | sh`,
+        desc: "Auto-detects Apple Silicon (arm64) or Intel (x86_64). Universal .pkg and Homebrew formula (packaging/homebrew/forma-studio.rb) are also published on each release.",
+        linkText: "Download macOS Universal .pkg \u2192"
+      },
+      debian: {
+        cmd: `curl -fLO ${RELEASE_URL}/download/forma-studio_0.4.2_amd64.deb && sudo apt install ./forma-studio_0.4.2_amd64.deb`,
+        desc: "Installs all three binaries into /usr/bin and registers the Forma Studio desktop launcher. You can also use curl -fsSL .../install.sh | sh.",
+        linkText: "Download Debian/Ubuntu .deb \u2192"
+      },
+      fedora: {
+        cmd: `sudo dnf install ${RELEASE_URL}/download/forma-studio-0.4.2-1.x86_64.rpm`,
+        desc: "Built natively in a Fedora 41 container with rpmbuild, installing binaries to /usr/bin and desktop integration.",
+        linkText: "Download Fedora/RHEL .rpm \u2192"
+      },
+      arch: {
+        cmd: `curl -fLO ${RELEASE_URL}/download/forma-studio-0.4.2-1-x86_64.pkg.tar.zst && sudo pacman -U forma-studio-0.4.2-1-x86_64.pkg.tar.zst`,
+        desc: "Pre-built pacman package or build locally via packaging/arch/PKGBUILD with makepkg -si.",
+        linkText: "Download Arch .pkg.tar.zst & PKGBUILD \u2192"
+      },
+      source: {
+        cmd: `git clone https://github.com/${REPO}.git && cd forma-studio && cargo build --release -p forma-cli -p forma-mcp -p forma-studio`,
+        desc: "Requires Rust 1.85+ (pure Rust, zero C/C++ build dependencies).",
+        linkText: "View source on GitHub \u2192"
+      }
+    };
+
+    const SCENES = {
+      arabic: {
+        img: "assets/studio_arabic_short_frame.png",
+        file: "demo-arabic-short/timeline.json \u00b7 1080\u00d71920 9:16",
+        title: "60s Arabic 3D News Explainer \u2014 Strait of Hormuz",
+        desc: "Animated 3D maritime corridor, tankers, articulated anchor character, animated water shader, and exact millisecond WordBoundary RTL Arabic captions synced to neural TTS."
+      },
+      character: {
+        img: "assets/studio_character_short_demo.png",
+        file: "demo-short/timeline.json \u00b7 Character Rig + Voiceover",
+        title: "Forma-Bot & Quantum Core 3D Short",
+        desc: "Hierarchical articulated 3D character rig with animated torso, visor, and gestures presenting a hovering procedural core on a studio pedestal."
+      },
+      cad: {
+        img: "assets/studio_tube_dac_demo.png",
+        file: "demo-studio/assembly.forma \u00b7 10 Watertight Parts",
+        title: "Vacuum-Tube DAC Headphone Amplifier",
+        desc: "Multi-file parametric CAD project with live variable sliders, PBR metallic/glass shaders, and 1-click export to GLB, STEP, 3MF, STL, and SVG."
+      }
+    };
+
+    const cmdEl = document.getElementById("install-cmd");
+    const descEl = document.getElementById("install-desc");
+    const linkEl = document.getElementById("install-link");
+    const copyBtn = document.getElementById("copy-btn");
+    const osTabs = document.querySelectorAll(".os-tab");
+
+    function selectOS(os) {
+      const cfg = INSTALLERS[os] || INSTALLERS.windows;
+      osTabs.forEach(t => t.classList.toggle("active", t.dataset.os === os));
+      cmdEl.textContent = cfg.cmd;
+      descEl.textContent = cfg.desc;
+      linkEl.textContent = cfg.linkText;
+      linkEl.href = os === "source" ? `https://github.com/${REPO}` : RELEASE_URL;
+      copyBtn.textContent = "Copy";
+    }
+
+    osTabs.forEach(tab => tab.addEventListener("click", () => selectOS(tab.dataset.os)));
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(cmdEl.textContent);
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => (copyBtn.textContent = "Copy"), 1800);
+      } catch (_) {
+        copyBtn.textContent = "Select & Ctrl+C";
+      }
+    });
+
+    // Auto-detect visitor OS
+    const ua = (navigator.userAgent || "").toLowerCase();
+    if (ua.includes("mac")) selectOS("macos");
+    else if (ua.includes("linux")) selectOS("debian");
+    else selectOS("windows");
+
+    // Showcase switcher
+    const sceneCards = document.querySelectorAll(".scene-card");
+    const stageImg = document.getElementById("stage-img");
+    const stageFile = document.getElementById("stage-file");
+    const stageTitle = document.getElementById("stage-title");
+    const stageDesc = document.getElementById("stage-desc");
+
+    sceneCards.forEach(card => {
+      card.addEventListener("click", () => {
+        const s = SCENES[card.dataset.scene];
+        if (!s) return;
+        sceneCards.forEach(c => c.classList.toggle("active", c === card));
+        stageImg.src = s.img;
+        stageFile.textContent = s.file;
+        stageTitle.textContent = s.title;
+        stageDesc.textContent = s.desc;
+      });
+    });
+  </script>
+</body>
+</html>
