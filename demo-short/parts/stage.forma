@@ -1,0 +1,7 @@
+# Stepped broadcast pedestal stage
+stage_base = cyl(96.0, 10.0, segs=48, z0=-10.0)
+  | add(cyl(82.0, 3.0, segs=48, z0=-1.5))
+  | mat("stage_obsidian", color=(0.11, 0.14, 0.21), metallic=0.68, roughness=0.34)
+
+stage_ring = pipe(87.0, 82.0, 2.5) | align_z0(-0.5)
+  | mat("stage_cyan_glow", color=(0.20, 0.78, 0.98), metallic=0.14, roughness=0.14)

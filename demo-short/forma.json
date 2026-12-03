@@ -1,0 +1,39 @@
+{
+  "name": "formabot_quantum_short",
+  "description": "12-second animated 3D YouTube Short featuring an articulated robot host and hovering quantum core",
+  "unit": "mm",
+  "entry": "assembly.forma",
+  "params": {
+    "bot_x": {
+      "value": -38.0,
+      "min": -60.0,
+      "max": -15.0,
+      "step": 2.0,
+      "label": "Character X Pos (mm)",
+      "description": "Horizontal stage position of Forma-Bot presenter"
+    },
+    "core_r": {
+      "value": 14.0,
+      "min": 8.0,
+      "max": 22.0,
+      "step": 1.0,
+      "label": "Reactor Core Radius (mm)",
+      "description": "Radius of the hovering golden core orb"
+    },
+    "prop_x": {
+      "value": 38.0,
+      "min": 15.0,
+      "max": 65.0,
+      "step": 2.0,
+      "label": "Hero Prop X Pos (mm)",
+      "description": "Horizontal stage position of the floating 3D prop"
+    }
+  },
+  "exports": [
+    "glb",
+    "step",
+    "3mf",
+    "svg",
+    "png"
+  ]
+}

@@ -10,6 +10,7 @@ use crate::project::{
     EvalBundleResult,
 };
 use crate::registry::{get_registry_item, search_registry};
+use crate::timeline::{load_timeline, save_timeline, TimelineDoc};
 use crate::viewport::serialize_scene_viewport;
 use forma_core::export::{export_mesh_bytes_with_unit, write_scene_glb_bytes_with_unit};
 use forma_core::render::{
@@ -65,6 +66,7 @@ impl StudioState {
         let manifest = load_manifest(&self.root).unwrap_or_default();
         let files = list_project_files(&self.root).unwrap_or_default();
         let checkpoints = list_checkpoints(&self.root).unwrap_or_default();
+        let timeline = load_timeline(&self.root);
         let default_cfg = AgentConfig::default();
 
         let eval_guard = self.last_eval.lock().unwrap();
@@ -79,6 +81,7 @@ impl StudioState {
                     "bundled_code": ev.bundled_code,
                     "warnings": ev.observation.warnings,
                     "manifest": manifest,
+                    "timeline": timeline,
                     "files": files,
                     "checkpoints": checkpoints,
                     "viewport": viewport,
@@ -97,6 +100,7 @@ impl StudioState {
                 "observation_text": format!("ERR: {err}"),
                 "warnings": [err],
                 "manifest": manifest,
+                "timeline": timeline,
                 "files": files,
                 "checkpoints": checkpoints,
                 "viewport": { "unit": manifest.unit, "bbox_min": [-1,-1,0], "bbox_max": [1,1,1], "parts": [] },
@@ -338,6 +342,22 @@ fn handle_connection(mut stream: TcpStream, state: Arc<StudioState>) {
         ("GET", "/api/state") => {
             let payload = state.build_state_json();
             write_json(&mut stream, "200 OK", &payload);
+        }
+        ("GET", "/api/timeline") => {
+            let doc = load_timeline(&state.root);
+            write_json(&mut stream, "200 OK", &serde_json::to_value(doc).unwrap_or_else(|_| json!({})));
+        }
+        ("POST", "/api/timeline") => {
+            match serde_json::from_slice::<TimelineDoc>(&req.body) {
+                Ok(doc) => match save_timeline(&state.root, &doc) {
+                    Ok(()) => {
+                        state.broadcast("scene_updated", &json!({ "ts": now_unix() }).to_string());
+                        write_json(&mut stream, "200 OK", &json!({ "ok": true, "timeline": doc }));
+                    }
+                    Err(e) => write_json(&mut stream, "500 Internal Server Error", &json!({ "error": e })),
+                },
+                Err(e) => write_json(&mut stream, "400 Bad Request", &json!({ "error": e.to_string() })),
+            }
         }
         ("GET", "/api/file") => {
             let Some(rel) = req.query.get("path") else {

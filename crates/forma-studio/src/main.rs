@@ -11,6 +11,7 @@ mod agent;
 mod project;
 mod registry;
 mod server;
+mod timeline;
 mod viewport;
 
 use agent::{run_agent_turn, AgentConfig, AgentTurnRequest};
@@ -24,7 +25,7 @@ fn print_help() {
         "forma-studio 0.4.2 — HyperFrames-style AI 3D modeling studio & autonomous agent built in Rust on Forma\n\
          \n\
          USAGE:\n\
-           forma-studio init [dir] [--template enclosure|flange|mug|blank] [--name NAME]\n\
+           forma-studio init [dir] [--template short|enclosure|flange|mug|blank] [--name NAME]\n\
            forma-studio preview [dir] [--port 4173] [--host 127.0.0.1] [--no-open]\n\
            forma-studio check [dir]\n\
            forma-studio build [dir] [--out dist]\n\
@@ -368,7 +369,7 @@ mod tests {
 
     #[test]
     fn all_starter_templates_evaluate_strictly_watertight() {
-        for tpl in ["enclosure", "flange", "mug", "blank"] {
+        for tpl in ["short", "enclosure", "flange", "mug", "blank"] {
             let dir = temp_dir(tpl);
             let manifest = init_project(&dir, &format!("test_{tpl}"), tpl)
                 .unwrap_or_else(|e| panic!("init {tpl} failed: {e}"));

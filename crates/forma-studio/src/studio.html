@@ -254,24 +254,60 @@
     color: #cbd5e1; overflow: auto; flex: 1; white-space: pre-wrap;
   }
 
-  /* YouTube Shorts 9:16 Studio Tab */
-  .shorts-wrap {
-    flex: 1; display: grid; grid-template-columns: 270px 1fr; gap: 14px;
-    padding: 14px; overflow: hidden; background: var(--bg);
+  /* HyperFrames-Style 3D Video Studio Tab */
+  .video-wrap {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg);
   }
-  .shorts-ctrl {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-    padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
+  .video-transport {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 12px; background: var(--panel-2); border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
   }
-  .shorts-stage {
-    display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 50% 45%, #121c33, #070b13);
-    border: 1px solid var(--border); border-radius: 10px; overflow: hidden; padding: 12px;
+  .video-transport-grp { display: flex; align-items: center; gap: 6px; }
+  .timecode {
+    font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--cyan);
+    background: var(--bg); border: 1px solid var(--border); border-radius: 5px;
+    padding: 3px 8px; min-width: 118px; text-align: center;
+  }
+  .video-stage {
+    flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 42%, #131e36, #070b13);
+    padding: 10px; overflow: hidden; position: relative;
   }
   #shortsCanvas {
-    height: 100%; max-height: 100%; aspect-ratio: 9 / 16;
-    border-radius: 16px; border: 2px solid var(--border-hi);
-    box-shadow: 0 20px 50px rgba(0,0,0,0.65); background: #090d16;
+    max-width: 100%; max-height: 100%; width: auto; height: 100%;
+    border-radius: 12px; border: 2px solid var(--border-hi);
+    box-shadow: 0 18px 46px rgba(0,0,0,0.68); background: #090d16;
+  }
+  .vtl-panel {
+    height: 162px; flex-shrink: 0; background: var(--panel); border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; user-select: none;
+  }
+  .vtl-ruler {
+    height: 22px; background: var(--panel-2); border-bottom: 1px solid var(--border);
+    position: relative; margin-left: 96px; cursor: ew-resize; font-family: var(--mono); font-size: 9.5px; color: var(--dim);
+  }
+  .vtl-tracks { flex: 1; position: relative; overflow-y: auto; }
+  .vtl-row {
+    display: flex; align-items: stretch; height: 34px; border-bottom: 1px solid rgba(34,46,71,0.6);
+  }
+  .vtl-lbl {
+    width: 96px; flex-shrink: 0; padding: 0 8px; display: flex; align-items: center;
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--muted); background: var(--panel); border-right: 1px solid var(--border);
+  }
+  .vtl-lane { flex: 1; position: relative; background: #0b101c; cursor: ew-resize; overflow: hidden; }
+  .vtl-clip {
+    position: absolute; top: 4px; bottom: 4px; border-radius: 5px; padding: 0 6px;
+    display: flex; align-items: center; font-family: var(--mono); font-size: 10px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid rgba(255,255,255,0.18);
+  }
+  .vtl-clip.shot { background: rgba(56, 189, 248, 0.24); border-color: rgba(56, 189, 248, 0.65); color: #bae6fd; }
+  .vtl-clip.anim { background: rgba(167, 139, 250, 0.24); border-color: rgba(167, 139, 250, 0.65); color: #ddd6fe; }
+  .vtl-clip.cap  { background: rgba(251, 191, 36, 0.22); border-color: rgba(251, 191, 36, 0.65); color: #fef08a; }
+  .vtl-playhead {
+    position: absolute; top: 0; bottom: 0; width: 2px; background: #f43f5e;
+    pointer-events: none; z-index: 15; box-shadow: 0 0 8px rgba(244,63,94,0.85);
   }
   .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); display: inline-block; }
 
@@ -446,7 +482,7 @@
       <div class="center-bar">
         <div class="tab-bar" style="border:none;padding:0;background:transparent">
           <button class="tab active" data-stage="viewport">3D Viewport</button>
-          <button class="tab" data-stage="shorts">▶ Shorts 9:16</button>
+          <button class="tab" data-stage="shorts">▶ 3D Video Studio</button>
           <button class="tab" data-stage="code">Code Editor</button>
           <button class="tab" data-stage="views">4-View &amp; Blueprint</button>
           <button class="tab" data-stage="diag">Diagnostics</button>
@@ -487,49 +523,36 @@
           <div class="vp-hint">L-Drag: Orbit · R/Shift-Drag: Pan · Scroll: Zoom · Click: Select Part</div>
         </div>
 
-        <!-- YOUTUBE SHORTS 9:16 STUDIO -->
+        <!-- HYPERFRAMES-STYLE 3D VIDEO & CHARACTER TIMELINE STUDIO -->
         <div class="stage-pane" id="stage-shorts">
-          <div class="shorts-wrap">
-            <div class="shorts-ctrl">
-              <div class="section-hdr" style="margin:0"><span>YouTube Shorts 9:16 Generator</span><span class="badge">1080×1920</span></div>
-              <div class="field" style="margin:0">
-                <label>Hook Headline</label>
-                <input id="shortHook" value="AI Designed This in 26ms"/>
-              </div>
-              <div class="field" style="margin:0">
-                <label>Sub-Badge</label>
-                <input id="shortBadge" value="PURE RUST · WATERTIGHT 3D CAD"/>
-              </div>
-              <div class="field" style="margin:0">
-                <label>Shot Choreography</label>
-                <select id="shortPreset">
-                  <option value="turntable">Hero 360° Turntable</option>
-                  <option value="cutaway">Cutaway Engineering Reveal</option>
-                  <option value="jumpcuts">Snappy Multi-Angle Cuts</option>
+          <div class="video-wrap">
+            <div class="video-transport">
+              <div class="video-transport-grp">
+                <button class="btn sm primary" id="btnVidPlay">⏸ Pause</button>
+                <button class="btn sm" id="btnVidReset" title="Jump to 0.00s">⏮</button>
+                <span class="timecode" id="vidTimecode">00.00s / 12.00s</span>
+                <select id="vidAspect" class="btn sm" style="padding:3px 6px">
+                  <option value="9:16">9:16 Shorts</option>
+                  <option value="16:9">16:9 Landscape</option>
+                  <option value="1:1">1:1 Square</option>
                 </select>
               </div>
-              <div class="field" style="margin:0">
-                <label>Duration</label>
-                <select id="shortDur">
-                  <option value="6">6 seconds (Quick Hook)</option>
-                  <option value="10" selected>10 seconds (Standard Loop)</option>
-                  <option value="15">15 seconds (Full Showcase)</option>
-                </select>
-              </div>
-              <div style="display:flex;gap:6px;margin-top:4px">
-                <button class="btn primary" id="btnShortRecord" style="flex:1;justify-content:center">
-                  <span class="rec-dot"></span> Record 9:16 Short
-                </button>
-              </div>
-              <div id="shortStatus" style="font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.45">
-                Ready — renders live WebGL2 3D + kinetic CAD overlays directly to vertical 9:16 video.
-              </div>
-              <div style="font-size:11px;color:var(--dim);border-top:1px solid var(--border);padding-top:8px;line-height:1.45">
-                <strong>Pro Pipeline:</strong> Run <code>forma-studio shorts .</code> to export deterministic frame-accurate PNGs + <code>storyboard.json</code> for FFmpeg or HyperFrames caption/voiceover compositing.
+              <div class="video-transport-grp">
+                <span id="shortStatus" style="font-family:var(--mono);font-size:11px;color:var(--muted)">Driven by timeline.json</span>
+                <button class="btn sm" id="btnEditTimeline">Edit timeline.json</button>
+                <button class="btn sm primary" id="btnShortRecord"><span class="rec-dot"></span> Render Video</button>
               </div>
             </div>
-            <div class="shorts-stage">
+            <div class="video-stage">
               <canvas id="shortsCanvas" width="720" height="1280"></canvas>
+            </div>
+            <div class="vtl-panel">
+              <div class="vtl-ruler" id="vtlRuler"></div>
+              <div class="vtl-tracks" id="vtlTracks">
+                <div class="vtl-row"><div class="vtl-lbl">Camera Shots</div><div class="vtl-lane" id="laneShots"></div></div>
+                <div class="vtl-row"><div class="vtl-lbl">3D Motion</div><div class="vtl-lane" id="laneAnims"></div></div>
+                <div class="vtl-row"><div class="vtl-lbl">Captions</div><div class="vtl-lane" id="laneCaps"></div></div>
+              </div>
             </div>
           </div>
         </div>
@@ -715,16 +738,18 @@
       in vec3 aCol;
       in vec2 aPbr;
       uniform mat4 uMVP;
+      uniform mat4 uModel;
       out vec3 vPos;
       out vec3 vNorm;
       out vec3 vCol;
       out vec2 vPbr;
       void main() {
-        vPos = aPos;
-        vNorm = aNorm;
+        vec4 wp = uModel * vec4(aPos, 1.0);
+        vPos = wp.xyz;
+        vNorm = normalize(mat3(uModel) * aNorm);
         vCol = aCol;
         vPbr = aPbr;
-        gl_Position = uMVP * vec4(aPos, 1.0);
+        gl_Position = uMVP * wp;
       }`;
     const fsMesh = `#version 300 es
       precision highp float;
@@ -783,12 +808,14 @@
       in vec3 aPos;
       in vec3 aCol;
       uniform mat4 uMVP;
+      uniform mat4 uModel;
       out vec3 vPos;
       out vec3 vCol;
       void main() {
-        vPos = aPos;
+        vec4 wp = uModel * vec4(aPos, 1.0);
+        vPos = wp.xyz;
         vCol = aCol;
-        gl_Position = uMVP * vec4(aPos, 1.0);
+        gl_Position = uMVP * wp;
         gl_Position.z -= 0.0004 * gl_Position.w;
       }`;
     const fsLine = `#version 300 es
@@ -935,6 +962,26 @@
   }
 
   // Minimal 4x4 matrix math (Z-up)
+  const MAT4_ID = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  function mat4Translate(x, y, z) {
+    return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]);
+  }
+  function mat4Scale(s) {
+    return new Float32Array([s,0,0,0, 0,s,0,0, 0,0,s,0, 0,0,0,1]);
+  }
+  function mat4RotX(a) { const c=Math.cos(a), s=Math.sin(a); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); }
+  function mat4RotY(a) { const c=Math.cos(a), s=Math.sin(a); return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]); }
+  function mat4RotZ(a) { const c=Math.cos(a), s=Math.sin(a); return new Float32Array([c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]); }
+  function mat4PivotTransform(piv, dpos, drotDeg, sc) {
+    const D2R = Math.PI / 180;
+    let m = mat4Translate(piv[0] + dpos[0], piv[1] + dpos[1], piv[2] + dpos[2]);
+    if (drotDeg[2]) m = mat4Mul(m, mat4RotZ(drotDeg[2] * D2R));
+    if (drotDeg[1]) m = mat4Mul(m, mat4RotY(drotDeg[1] * D2R));
+    if (drotDeg[0]) m = mat4Mul(m, mat4RotX(drotDeg[0] * D2R));
+    if (Math.abs(sc - 1.0) > 1e-4) m = mat4Mul(m, mat4Scale(sc));
+    m = mat4Mul(m, mat4Translate(-piv[0], -piv[1], -piv[2]));
+    return m;
+  }
   function mat4Mul(a, b) {
     const o = new Float32Array(16);
     for (let c = 0; c < 4; c++) {
@@ -997,24 +1044,210 @@
     }
   }
 
-  // ---------------- YouTube Shorts 9:16 Compositor & Recorder ----------------
+  // ---------------- HyperFrames-Style 3D Video & Character Rig Engine ----------------
   const shortsCanvas = document.getElementById("shortsCanvas");
   const shortsCtx = shortsCanvas.getContext("2d");
-  const shortsState = { startMs: performance.now(), recording: false, recorder: null, chunks: [] };
+  const videoState = {
+    playing: true,
+    t: 0.0,
+    lastFrameMs: performance.now(),
+    aspect: "9:16",
+    recording: false,
+    recorder: null,
+    chunks: [],
+    scrubbing: false,
+  };
 
-  function renderWebGLToCurrentCanvas(overrideYaw, overridePitch, overrideClipAxis, overrideClipNorm) {
+  function easeVal(kind, u) {
+    u = Math.max(0, Math.min(1, u));
+    if (kind === "linear") return u;
+    if (kind === "easeOut") return 1 - Math.pow(1 - u, 3);
+    return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  }
+
+  function lerp(a, b, u) { return a + (b - a) * u; }
+
+  /// Evaluate hierarchical parent-child 4x4 matrices for all 3D parts at exact time `t`.
+  function evaluateRigAt(tl, t) {
+    const rigList = tl?.rig || [];
+    const anims = tl?.animations || [];
+    const nodeByPart = new Map();
+    for (const n of rigList) nodeByPart.set(n.part, n);
+
+    // Ensure every GPU part has a local transform entry (pos, rotDeg, scale)
+    const local = new Map();
+    for (const gp of gpuParts) {
+      const node = nodeByPart.get(gp.name);
+      const vpPart = state.data?.viewport?.parts?.find(p => p.name === gp.name);
+      let defaultPiv = [0, 0, 0];
+      if (vpPart) {
+        const mn = vpPart.invariants.bbox_min, mx = vpPart.invariants.bbox_max;
+        defaultPiv = [0.5*(mn[0]+mx[0]), 0.5*(mn[1]+mx[1]), 0.5*(mn[2]+mx[2])];
+      }
+      local.set(gp.name, {
+        parent: node?.parent || null,
+        pivot: node?.pivot || defaultPiv,
+        role: node?.role || "",
+        pos: [0, 0, 0],
+        rot: [0, 0, 0],
+        scale: 1.0,
+      });
+    }
+
+    const addRot = (name, rx, ry, rz) => {
+      const e = local.get(name); if (!e) return;
+      e.rot[0] += rx; e.rot[1] += ry; e.rot[2] += rz;
+    };
+    const addPos = (name, dx, dy, dz) => {
+      const e = local.get(name); if (!e) return;
+      e.pos[0] += dx; e.pos[1] += dy; e.pos[2] += dz;
+    };
+    const findByRole = (prefix, role) => {
+      const out = [];
+      for (const [k, v] of local.entries()) {
+        if (v.role === role && (!prefix || k.startsWith(prefix))) out.push(k);
+      }
+      return out;
+    };
+
+    for (const a of anims) {
+      const dur = Math.max(0.001, (a.end || 1) - (a.start || 0));
+      const amp = a.intensity ?? 1.0;
+
+      // Handle pop_in before start time (hidden until pop_in begins!)
+      if (a.action === "pop_in" && t < a.start) {
+        const e = local.get(a.target);
+        if (e) e.scale = 0.001;
+        continue;
+      }
+      if (t < a.start || t > a.end) continue;
+
+      const u = (t - a.start) / dur;
+      const dt = t - a.start;
+      const env = Math.sin(Math.min(1, u * 5) * Math.PI * 0.5) * Math.sin(Math.min(1, (1 - u) * 5) * Math.PI * 0.5);
+
+      switch (a.action) {
+        case "idle":
+          for (const p of findByRole(a.target, "torso")) addPos(p, 0, 0, Math.sin(dt * 2.4) * 1.4 * amp);
+          for (const p of findByRole(a.target, "head")) addRot(p, Math.sin(dt * 1.8) * 3.0 * amp, 0, Math.cos(dt * 1.3) * 5.0 * amp);
+          for (const p of findByRole(a.target, "arm_l")) addRot(p, Math.sin(dt * 2.4) * 5.0 * amp, -6.0, 0);
+          for (const p of findByRole(a.target, "arm_r")) addRot(p, -Math.sin(dt * 2.4) * 5.0 * amp, 6.0, 0);
+          break;
+        case "wave":
+          for (const p of findByRole(a.target, "arm_r")) {
+            addRot(p, -25.0 * env, (132.0 + Math.sin(dt * 10.5) * 26.0 * amp) * env, 0);
+          }
+          for (const p of findByRole(a.target, "head")) {
+            addRot(p, 5.0 * env, Math.sin(dt * 5.2) * 8.0 * env, -8.0 * env);
+          }
+          break;
+        case "talk":
+          for (const p of findByRole(a.target, "head")) {
+            addRot(p, Math.sin(dt * 7.5) * 7.0 * amp * env, Math.cos(dt * 4.2) * 5.0 * env, Math.sin(dt * 3.1) * 9.0 * env);
+          }
+          for (const p of findByRole(a.target, "arm_l")) {
+            addRot(p, (38.0 + Math.sin(dt * 6.5) * 18.0 * amp) * env, -18.0 * env, 0);
+          }
+          for (const p of findByRole(a.target, "torso")) {
+            addRot(p, 0, 0, Math.sin(dt * 2.8) * 5.0 * env);
+          }
+          break;
+        case "point_right":
+          for (const p of findByRole(a.target, "arm_r")) addRot(p, 20.0 * env, 88.0 * env * amp, 0);
+          for (const p of findByRole(a.target, "head")) addRot(p, 0, 0, -28.0 * env);
+          for (const p of findByRole(a.target, "torso")) addRot(p, 0, 0, -14.0 * env);
+          break;
+        case "point_left":
+          for (const p of findByRole(a.target, "arm_l")) addRot(p, 20.0 * env, -88.0 * env * amp, 0);
+          for (const p of findByRole(a.target, "head")) addRot(p, 0, 0, 28.0 * env);
+          break;
+        case "walk":
+          for (const p of findByRole(a.target, "leg_l")) addRot(p, Math.sin(dt * 7.0) * 28.0 * amp, 0, 0);
+          for (const p of findByRole(a.target, "leg_r")) addRot(p, -Math.sin(dt * 7.0) * 28.0 * amp, 0, 0);
+          for (const p of findByRole(a.target, "arm_l")) addRot(p, -Math.sin(dt * 7.0) * 24.0 * amp, 0, 0);
+          for (const p of findByRole(a.target, "arm_r")) addRot(p, Math.sin(dt * 7.0) * 24.0 * amp, 0, 0);
+          for (const p of findByRole(a.target, "torso")) addPos(p, 0, 0, Math.abs(Math.sin(dt * 7.0)) * 3.5 * amp);
+          break;
+        case "celebrate": {
+          const hop = Math.abs(Math.sin(dt * 6.5)) * 11.0 * amp * env;
+          for (const p of findByRole(a.target, "torso")) addPos(p, 0, 0, hop);
+          for (const p of findByRole(a.target, "leg_l")) addPos(p, 0, 0, hop * 0.6);
+          for (const p of findByRole(a.target, "leg_r")) addPos(p, 0, 0, hop * 0.6);
+          for (const p of findByRole(a.target, "arm_l")) addRot(p, 0, (-148.0 + Math.sin(dt * 11.0) * 16.0) * env, 0);
+          for (const p of findByRole(a.target, "arm_r")) addRot(p, 0, (148.0 - Math.sin(dt * 11.0) * 16.0) * env, 0);
+          for (const p of findByRole(a.target, "head")) addRot(p, -10.0 * env, 0, Math.sin(dt * 6.5) * 10.0 * env);
+          break;
+        }
+        case "nod":
+          for (const p of findByRole(a.target, "head")) addRot(p, Math.sin(dt * 9.0) * 16.0 * amp * env, 0, 0);
+          break;
+        case "spin":
+          addRot(a.target, dt * 35.0 * amp, dt * 22.0 * amp, dt * 95.0 * amp);
+          break;
+        case "hover":
+          addPos(a.target, 0, 0, Math.sin(dt * 3.2) * 5.5 * amp);
+          break;
+        case "pop_in": {
+          const e = local.get(a.target);
+          if (e) {
+            const s = u >= 1 ? 1.0 : 1.0 - Math.exp(-6.5 * u) * Math.cos(u * Math.PI * 3.0);
+            e.scale = Math.max(0.001, s);
+          }
+          break;
+        }
+        case "explode_z":
+          addPos(a.target, 0, 0, easeVal("easeInOut", u) * 28.0 * amp);
+          break;
+        case "keyframe": {
+          const eu = easeVal("easeInOut", u);
+          if (a.pos_from && a.pos_to) {
+            addPos(a.target, lerp(a.pos_from[0], a.pos_to[0], eu), lerp(a.pos_from[1], a.pos_to[1], eu), lerp(a.pos_from[2], a.pos_to[2], eu));
+          }
+          if (a.rot_deg_from && a.rot_deg_to) {
+            addRot(a.target, lerp(a.rot_deg_from[0], a.rot_deg_to[0], eu), lerp(a.rot_deg_from[1], a.rot_deg_to[1], eu), lerp(a.rot_deg_from[2], a.rot_deg_to[2], eu));
+          }
+          if (a.scale_from !== undefined && a.scale_to !== undefined) {
+            const e = local.get(a.target);
+            if (e) e.scale *= lerp(a.scale_from, a.scale_to, eu);
+          }
+          break;
+        }
+      }
+    }
+
+    // Resolve hierarchical world matrices (parent * local)
+    const world = new Map();
+    const resolve = (name, depth = 0) => {
+      if (world.has(name)) return world.get(name);
+      const e = local.get(name);
+      if (!e || depth > 8) return MAT4_ID;
+      const locM = mat4PivotTransform(e.pivot, e.pos, e.rot, e.scale);
+      const full = (e.parent && local.has(e.parent)) ? mat4Mul(resolve(e.parent, depth + 1), locM) : locM;
+      world.set(name, full);
+      return full;
+    };
+    for (const gp of gpuParts) resolve(gp.name);
+    return world;
+  }
+
+  function renderWebGLToCurrentCanvas(opts = null) {
     if (!gl) return;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0.039, 0.055, 0.094, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
 
-    const savedYaw = cam.yaw, savedPitch = cam.pitch, savedCA = cam.clipAxis, savedCN = cam.clipNorm;
-    if (overrideYaw !== undefined) cam.yaw = overrideYaw;
-    if (overridePitch !== undefined) cam.pitch = overridePitch;
-    if (overrideClipAxis !== undefined) cam.clipAxis = overrideClipAxis;
-    if (overrideClipNorm !== undefined) cam.clipNorm = overrideClipNorm;
+    const saved = { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, target: [...cam.target], ca: cam.clipAxis, cn: cam.clipNorm };
+    if (opts) {
+      if (opts.yaw !== undefined) cam.yaw = opts.yaw;
+      if (opts.pitch !== undefined) cam.pitch = opts.pitch;
+      if (opts.dist !== undefined) cam.dist = opts.dist;
+      if (opts.target !== undefined) cam.target = opts.target;
+      if (opts.clipAxis !== undefined) cam.clipAxis = opts.clipAxis;
+      if (opts.clipNorm !== undefined) cam.clipNorm = opts.clipNorm;
+    }
 
+    const partMats = opts?.partMats || null;
     const eye = getCameraEye();
     const aspect = canvas.width / Math.max(1, canvas.height);
     const near = Math.max(cam.dist * 0.005, 0.01);
@@ -1024,9 +1257,10 @@
     const mvp = mat4Mul(proj, view);
     const [clipAxis, clipVal] = getClipUniforms();
 
-    if (cam.showGrid && gridBuf) {
+    if (cam.showGrid && gridBuf && !(opts && opts.hideGrid)) {
       gl.useProgram(glProgLine);
       gl.uniformMatrix4fv(gl.getUniformLocation(glProgLine, "uMVP"), false, mvp);
+      gl.uniformMatrix4fv(gl.getUniformLocation(glProgLine, "uModel"), false, MAT4_ID);
       gl.uniform4f(gl.getUniformLocation(glProgLine, "uOverrideCol"), 0, 0, 0, 0);
       gl.uniform1i(gl.getUniformLocation(glProgLine, "uClipAxis"), 0);
       gl.uniform1f(gl.getUniformLocation(glProgLine, "uClipVal"), 0);
@@ -1038,7 +1272,7 @@
       gl.disableVertexAttribArray(cLoc);
     }
 
-    if (cam.xray) {
+    if (cam.xray && !opts) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
@@ -1052,7 +1286,8 @@
     gl.uniform3fv(gl.getUniformLocation(glProgMesh, "uCamPos"), eye);
     gl.uniform1i(gl.getUniformLocation(glProgMesh, "uClipAxis"), clipAxis);
     gl.uniform1f(gl.getUniformLocation(glProgMesh, "uClipVal"), clipVal);
-    gl.uniform1f(gl.getUniformLocation(glProgMesh, "uAlpha"), cam.xray ? 0.36 : 1.0);
+    gl.uniform1f(gl.getUniformLocation(glProgMesh, "uAlpha"), (cam.xray && !opts) ? 0.36 : 1.0);
+    const uModelLoc = gl.getUniformLocation(glProgMesh, "uModel");
 
     const pL = gl.getAttribLocation(glProgMesh, "aPos");
     const nL = gl.getAttribLocation(glProgMesh, "aNorm");
@@ -1060,7 +1295,9 @@
     const mL = gl.getAttribLocation(glProgMesh, "aPbr");
     for (const gp of gpuParts) {
       if (state.hiddenParts.has(gp.name) || gp.triVerts === 0) continue;
-      gl.uniform1f(gl.getUniformLocation(glProgMesh, "uSelected"), state.selectedPart === gp.name ? 1.0 : 0.0);
+      const mat = (partMats && partMats.get(gp.name)) || MAT4_ID;
+      gl.uniformMatrix4fv(uModelLoc, false, mat);
+      gl.uniform1f(gl.getUniformLocation(glProgMesh, "uSelected"), (!opts && state.selectedPart === gp.name) ? 1.0 : 0.0);
       gl.bindBuffer(gl.ARRAY_BUFFER, gp.pos); gl.enableVertexAttribArray(pL); gl.vertexAttribPointer(pL, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, gp.norm); gl.enableVertexAttribArray(nL); gl.vertexAttribPointer(nL, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, gp.col); gl.enableVertexAttribArray(cL); gl.vertexAttribPointer(cL, 3, gl.FLOAT, false, 0, 0);
@@ -1075,14 +1312,17 @@
       gl.uniformMatrix4fv(gl.getUniformLocation(glProgLine, "uMVP"), false, mvp);
       gl.uniform1i(gl.getUniformLocation(glProgLine, "uClipAxis"), clipAxis);
       gl.uniform1f(gl.getUniformLocation(glProgLine, "uClipVal"), clipVal);
+      const lModelLoc = gl.getUniformLocation(glProgLine, "uModel");
       const lpL = gl.getAttribLocation(glProgLine, "aPos");
       const lcL = gl.getAttribLocation(glProgLine, "aCol");
       gl.disableVertexAttribArray(lcL);
       for (const gp of gpuParts) {
         if (state.hiddenParts.has(gp.name) || !gp.edge || gp.edgeVerts === 0) continue;
-        const isSel = state.selectedPart === gp.name;
+        const mat = (partMats && partMats.get(gp.name)) || MAT4_ID;
+        gl.uniformMatrix4fv(lModelLoc, false, mat);
+        const isSel = !opts && state.selectedPart === gp.name;
         if (isSel) gl.uniform4f(gl.getUniformLocation(glProgLine, "uOverrideCol"), 0.22, 0.75, 0.98, 0.95);
-        else gl.uniform4f(gl.getUniformLocation(glProgLine, "uOverrideCol"), 0.08, 0.12, 0.18, 0.72);
+        else gl.uniform4f(gl.getUniformLocation(glProgLine, "uOverrideCol"), 0.06, 0.09, 0.14, 0.65);
         gl.bindBuffer(gl.ARRAY_BUFFER, gp.edge);
         gl.enableVertexAttribArray(lpL);
         gl.vertexAttribPointer(lpL, 3, gl.FLOAT, false, 0, 0);
@@ -1090,142 +1330,313 @@
       }
     }
 
-    cam.yaw = savedYaw; cam.pitch = savedPitch; cam.clipAxis = savedCA; cam.clipNorm = savedCN;
+    cam.yaw = saved.yaw; cam.pitch = saved.pitch; cam.dist = saved.dist;
+    cam.target = saved.target; cam.clipAxis = saved.ca; cam.clipNorm = saved.cn;
   }
 
-  function renderShortsFrame() {
-    if (!gl || !shortsCtx) return;
-    const dur = parseFloat(document.getElementById("shortDur").value || "10");
-    const elapsed = ((performance.now() - shortsState.startMs) / 1000) % dur;
-    const p = elapsed / dur;
-    const preset = document.getElementById("shortPreset").value;
+  function activeTimeline() {
+    return state.data?.timeline || {
+      title: "Forma 3D Video", aspect: "9:16", fps: 30, duration: 10.0,
+      background: { top_color: "#0c1428", bottom_color: "#060912", badge: "FORMA 3D VIDEO STUDIO", show_telemetry: true },
+      rig: [], shots: [], animations: [], captions: [],
+    };
+  }
 
-    let yaw = 0.72 + p * Math.PI * 2.0;
-    let pitch = 0.42 + 0.16 * Math.sin(p * Math.PI * 2.0);
-    let cAxis = "none", cNorm = 0.5;
-    if (preset === "cutaway") {
-      cAxis = "z";
-      cNorm = 0.98 - 0.76 * (0.5 - 0.5 * Math.cos(p * Math.PI * 2.0));
-    } else if (preset === "jumpcuts") {
-      if (p < 0.2) { yaw = 0.72 + p * 1.4; pitch = 0.48; }
-      else if (p < 0.4) { yaw = -Math.PI / 2 + (p - 0.2) * 0.8; pitch = 0.08; }
-      else if (p < 0.6) { yaw = -Math.PI / 2 + (p - 0.4) * 1.5; pitch = 1.38; }
-      else if (p < 0.8) { yaw = 0.0 + (p - 0.6) * 1.2; pitch = 0.25; cAxis = "y"; cNorm = 0.55; }
-      else { yaw = 0.72 + (p - 0.8) * Math.PI * 4.0; pitch = 0.46; }
+  function renderVideoTimelineUI() {
+    const tl = activeTimeline();
+    const dur = Math.max(0.5, tl.duration || 10.0);
+    document.getElementById("vidAspect").value = videoState.aspect || tl.aspect || "9:16";
+
+    // Ruler ticks
+    const ruler = document.getElementById("vtlRuler");
+    ruler.innerHTML = "";
+    const step = dur <= 12 ? 1 : 2;
+    for (let s = 0; s <= dur; s += step) {
+      const pct = (s / dur) * 100;
+      const tick = document.createElement("span");
+      tick.style.cssText = `position:absolute;left:${pct}%;top:4px;transform:translateX(-50%);pointer-events:none`;
+      tick.textContent = `${s}s`;
+      ruler.appendChild(tick);
     }
 
-    // Ensure offscreen WebGL canvas has crisp 720x900 aspect for vertical framing
-    if (canvas.width !== 720 || canvas.height !== 960) { canvas.width = 720; canvas.height = 960; }
-    renderWebGLToCurrentCanvas(yaw, pitch, cAxis, cNorm);
+    const fillLane = (elId, items, cls, labelFn) => {
+      const lane = document.getElementById(elId);
+      lane.innerHTML = "";
+      for (const it of items || []) {
+        const left = Math.max(0, (it.start / dur) * 100);
+        const width = Math.max(2, ((it.end - it.start) / dur) * 100);
+        const div = document.createElement("div");
+        div.className = `vtl-clip ${cls}`;
+        div.style.left = `${left}%`;
+        div.style.width = `${Math.min(100 - left, width)}%`;
+        div.textContent = labelFn(it);
+        div.title = `${labelFn(it)} (${it.start}s – ${it.end}s)`;
+        div.addEventListener("click", (e) => {
+          e.stopPropagation();
+          videoState.t = it.start;
+          updatePlayheadUI();
+        });
+        lane.appendChild(div);
+      }
+      const ph = document.createElement("div");
+      ph.className = "vtl-playhead";
+      ph.dataset.ph = "1";
+      lane.appendChild(ph);
+    };
 
-    const W = shortsCanvas.width, H = shortsCanvas.height;
+    fillLane("laneShots", tl.shots, "shot", s => s.label || s.id);
+    fillLane("laneAnims", tl.animations, "anim", a => `${a.target}:${a.action}`);
+    fillLane("laneCaps", tl.captions, "cap", c => c.text);
+    updatePlayheadUI();
+  }
+
+  function updatePlayheadUI() {
+    const tl = activeTimeline();
+    const dur = Math.max(0.5, tl.duration || 10.0);
+    const pct = Math.max(0, Math.min(100, (videoState.t / dur) * 100));
+    document.querySelectorAll("[data-ph]").forEach(el => { el.style.left = `${pct}%`; });
+    document.getElementById("vidTimecode").textContent = `${videoState.t.toFixed(2).padStart(5, "0")}s / ${dur.toFixed(2)}s`;
+  }
+
+  function renderVideoFrame(nowMs) {
+    if (!gl || !shortsCtx) return;
+    const tl = activeTimeline();
+    const dur = Math.max(0.5, tl.duration || 10.0);
+    const dt = Math.min(0.1, (nowMs - videoState.lastFrameMs) / 1000);
+    videoState.lastFrameMs = nowMs;
+
+    if (videoState.playing && !videoState.scrubbing) {
+      videoState.t += dt;
+      if (videoState.t >= dur) {
+        if (videoState.recording) {
+          videoState.t = dur;
+          if (videoState.recorder && videoState.recorder.state === "recording") videoState.recorder.stop();
+        } else {
+          videoState.t = videoState.t % dur;
+        }
+      }
+    }
+    updatePlayheadUI();
+
+    // Aspect ratio sizing
+    const asp = videoState.aspect || tl.aspect || "9:16";
+    const [W, H] = asp === "16:9" ? [1280, 720] : asp === "1:1" ? [900, 900] : [720, 1280];
+    if (shortsCanvas.width !== W || shortsCanvas.height !== H) {
+      shortsCanvas.width = W; shortsCanvas.height = H;
+    }
+
+    // Evaluate camera shot at time `t`
+    const t = videoState.t;
+    const shots = tl.shots || [];
+    let shot = shots.find(s => t >= s.start && t <= s.end) || shots[shots.length - 1];
+    let camOpts = {
+      yaw: 0.72 + (t / dur) * Math.PI * 2,
+      pitch: 0.38,
+      dist: Math.max(cam.radius * 2.6, 120),
+      target: [0.5*(cam.bboxMin[0]+cam.bboxMax[0]), 0.5*(cam.bboxMin[1]+cam.bboxMax[1]), 0.5*(cam.bboxMin[2]+cam.bboxMax[2])],
+      clipAxis: "none",
+      clipNorm: 1.0,
+      hideGrid: true,
+    };
+    if (shot) {
+      const sdur = Math.max(0.001, shot.end - shot.start);
+      const u = easeVal(shot.easing || "easeInOut", (t - shot.start) / sdur);
+      const tEnd = shot.target_end || shot.target;
+      camOpts.target = [lerp(shot.target[0], tEnd[0], u), lerp(shot.target[1], tEnd[1], u), lerp(shot.target[2], tEnd[2], u)];
+      camOpts.yaw = lerp(shot.yaw_from, shot.yaw_to, u);
+      camOpts.pitch = lerp(shot.pitch_from, shot.pitch_to, u);
+      camOpts.dist = lerp(shot.dist_from, shot.dist_to, u);
+      camOpts.clipAxis = shot.clip_axis || "none";
+      camOpts.clipNorm = lerp(shot.clip_from ?? 1.0, shot.clip_to ?? 1.0, u);
+    }
+
+    // Evaluate hierarchical 3D character + prop rig at time `t`
+    camOpts.partMats = evaluateRigAt(tl, t);
+
+    // Render 3D scene offscreen at matching canvas size
+    const glW = W, glH = asp === "9:16" ? 960 : H;
+    if (canvas.width !== glW || canvas.height !== glH) { canvas.width = glW; canvas.height = glH; }
+    renderWebGLToCurrentCanvas(camOpts);
+
+    // Composite video frame (backdrop + 3D render + badge + kinetic word-pop captions + telemetry)
+    const bg = tl.background || {};
     const grad = shortsCtx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, "#0b1222");
-    grad.addColorStop(0.5, "#090e1a");
-    grad.addColorStop(1, "#060911");
+    grad.addColorStop(0, bg.top_color || "#0c1428");
+    grad.addColorStop(1, bg.bottom_color || "#060912");
     shortsCtx.fillStyle = grad;
     shortsCtx.fillRect(0, 0, W, H);
 
-    // Draw live 3D frame centered
-    shortsCtx.drawImage(canvas, 0, 170, W, 960);
+    const yOff = asp === "9:16" ? 160 : 0;
+    shortsCtx.drawImage(canvas, 0, yOff, glW, glH);
 
-    // Top gradient vignette + Badge + Hook Headline
-    const topG = shortsCtx.createLinearGradient(0, 0, 0, 290);
-    topG.addColorStop(0, "rgba(6,9,17,0.95)");
+    // Subtle top vignette & studio badge
+    const topH = asp === "9:16" ? 240 : 120;
+    const topG = shortsCtx.createLinearGradient(0, 0, 0, topH);
+    topG.addColorStop(0, "rgba(6,9,17,0.92)");
     topG.addColorStop(1, "rgba(6,9,17,0)");
     shortsCtx.fillStyle = topG;
-    shortsCtx.fillRect(0, 0, W, 290);
+    shortsCtx.fillRect(0, 0, W, topH);
 
-    const badge = (document.getElementById("shortBadge").value || "").toUpperCase();
-    const hook = document.getElementById("shortHook").value || "";
     shortsCtx.textAlign = "center";
-    if (badge) {
+    if (bg.badge) {
       shortsCtx.font = "700 20px ui-monospace, Menlo, monospace";
       shortsCtx.fillStyle = "#38bdf8";
-      shortsCtx.fillText(badge, W / 2, 110);
-    }
-    if (hook) {
-      shortsCtx.font = "800 48px -apple-system, BlinkMacSystemFont, Inter, sans-serif";
-      shortsCtx.fillStyle = "#f8fafc";
-      const words = hook.split(" ");
-      let line = "", y = 172;
-      for (const w of words) {
-        const test = line ? line + " " + w : w;
-        if (shortsCtx.measureText(test).width > W - 80 && line) {
-          shortsCtx.fillText(line, W / 2, y);
-          line = w; y += 56;
-        } else line = test;
-      }
-      if (line) shortsCtx.fillText(line, W / 2, y);
+      shortsCtx.fillText(bg.badge.toUpperCase(), W / 2, asp === "9:16" ? 90 : 48);
     }
 
-    // Bottom CAD telemetry pill (kept above YouTube Shorts caption safe zone)
+    // Kinetic word-by-word captions (HyperFrames / YouTube Shorts style!)
+    for (const cap of tl.captions || []) {
+      if (t < cap.start || t > cap.end) continue;
+      const words = (cap.text || "").trim().split(/\s+/).filter(Boolean);
+      if (!words.length) continue;
+      const cu = (t - cap.start) / Math.max(0.001, cap.end - cap.start);
+      const activeIdx = Math.min(words.length - 1, Math.floor(cu * words.length));
+      const isHook = cap.style === "hook";
+      const fontSize = isHook ? (asp === "9:16" ? 46 : 42) : (asp === "9:16" ? 38 : 34);
+      shortsCtx.font = `900 ${fontSize}px -apple-system, BlinkMacSystemFont, Inter, sans-serif`;
+
+      // Wrap words into lines
+      const maxW = W - 90;
+      const lines = [];
+      let cur = [];
+      for (let i = 0; i < words.length; i++) {
+        const test = [...cur.map(x => x.w), words[i]].join(" ");
+        if (cur.length && shortsCtx.measureText(test).width > maxW) {
+          lines.push(cur); cur = [{ w: words[i], idx: i }];
+        } else cur.push({ w: words[i], idx: i });
+      }
+      if (cur.length) lines.push(cur);
+
+      const lineH = fontSize + 12;
+      let startY = isHook
+        ? (asp === "9:16" ? 168 : 108)
+        : (asp === "9:16" ? H - 255 - (lines.length - 1) * lineH : H - 115 - (lines.length - 1) * lineH);
+
+      for (const ln of lines) {
+        const fullTxt = ln.map(x => x.w).join(" ");
+        const totalW = shortsCtx.measureText(fullTxt).width;
+        let x = (W - totalW) * 0.5;
+        for (const tok of ln) {
+          const wWidth = shortsCtx.measureText(tok.w + " ").width;
+          const isAct = tok.idx === activeIdx;
+          shortsCtx.save();
+          shortsCtx.translate(x + wWidth * 0.45, startY);
+          if (isAct) shortsCtx.scale(1.10, 1.10);
+          shortsCtx.lineWidth = 8;
+          shortsCtx.strokeStyle = "rgba(4, 7, 14, 0.92)";
+          shortsCtx.strokeText(tok.w, 0, 0);
+          shortsCtx.fillStyle = isAct ? (cap.accent || "#38bdf8") : (tok.idx < activeIdx ? "#f8fafc" : "#cbd5e1");
+          shortsCtx.fillText(tok.w, 0, 0);
+          shortsCtx.restore();
+          x += wWidth;
+        }
+        startY += lineH;
+      }
+    }
+
+    // Telemetry pill
     const vp = state.data?.viewport;
-    if (vp && vp.parts.length) {
+    if (bg.show_telemetry !== false && vp && vp.parts.length) {
       const sz = [0,1,2].map(k => (vp.bbox_max[k] - vp.bbox_min[k]).toFixed(0));
-      const spec = `${sz.join("×")} ${vp.unit||"mm"}  ·  ${vp.parts.length} PARTS  ·  WT=OK  NM=0`;
-      shortsCtx.fillStyle = "rgba(15, 23, 42, 0.88)";
-      shortsCtx.strokeStyle = "rgba(56, 189, 248, 0.5)";
+      const spec = `${vp.parts.length} PARTS  ·  ${sz.join("×")} ${vp.unit||"mm"}  ·  WT=OK`;
+      const py = asp === "9:16" ? H - 150 : H - 56;
+      const pw = Math.min(W - 80, 520);
+      shortsCtx.fillStyle = "rgba(12, 18, 32, 0.85)";
+      shortsCtx.strokeStyle = "rgba(56, 189, 248, 0.45)";
       shortsCtx.lineWidth = 2;
       shortsCtx.beginPath();
-      shortsCtx.roundRect(70, H - 195, W - 140, 56, 28);
+      shortsCtx.roundRect((W - pw) / 2, py, pw, 42, 21);
       shortsCtx.fill();
       shortsCtx.stroke();
-      shortsCtx.font = "700 21px ui-monospace, Menlo, monospace";
+      shortsCtx.font = "700 17px ui-monospace, Menlo, monospace";
       shortsCtx.fillStyle = "#34d399";
-      shortsCtx.fillText(spec, W / 2, H - 160);
+      shortsCtx.fillText(spec, W / 2, py + 27);
     }
 
-    // Subtle progress bar at bottom
-    shortsCtx.fillStyle = "rgba(56, 189, 248, 0.25)";
-    shortsCtx.fillRect(0, H - 8, W, 8);
+    // Bottom progress bar
+    shortsCtx.fillStyle = "rgba(56, 189, 248, 0.22)";
+    shortsCtx.fillRect(0, H - 6, W, 6);
     shortsCtx.fillStyle = "#38bdf8";
-    shortsCtx.fillRect(0, H - 8, W * p, 8);
+    shortsCtx.fillRect(0, H - 6, W * (t / dur), 6);
   }
+
+  // Video Transport & Scrubbing Events
+  document.getElementById("btnVidPlay").addEventListener("click", () => {
+    videoState.playing = !videoState.playing;
+    videoState.lastFrameMs = performance.now();
+    document.getElementById("btnVidPlay").textContent = videoState.playing ? "⏸ Pause" : "▶ Play";
+  });
+  document.getElementById("btnVidReset").addEventListener("click", () => {
+    videoState.t = 0; updatePlayheadUI();
+  });
+  document.getElementById("vidAspect").addEventListener("change", (e) => {
+    videoState.aspect = e.target.value;
+  });
+  document.getElementById("btnEditTimeline").addEventListener("click", () => openFileInEditor("timeline.json"));
+
+  function scrubFromPointer(el, clientX) {
+    const rect = el.getBoundingClientRect();
+    const u = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+    videoState.t = u * Math.max(0.5, activeTimeline().duration || 10.0);
+    updatePlayheadUI();
+  }
+  ["vtlRuler", "laneShots", "laneAnims", "laneCaps"].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener("pointerdown", e => {
+      videoState.scrubbing = true;
+      el.setPointerCapture(e.pointerId);
+      scrubFromPointer(el, e.clientX);
+    });
+    el.addEventListener("pointermove", e => { if (videoState.scrubbing) scrubFromPointer(el, e.clientX); });
+    el.addEventListener("pointerup", () => { videoState.scrubbing = false; videoState.lastFrameMs = performance.now(); });
+  });
 
   document.getElementById("btnShortRecord").addEventListener("click", () => {
     const btn = document.getElementById("btnShortRecord");
     const st = document.getElementById("shortStatus");
-    if (shortsState.recording) return;
+    if (videoState.recording) return;
     if (typeof MediaRecorder === "undefined") {
-      st.textContent = "MediaRecorder not supported in this browser; use `forma-studio shorts` CLI instead.";
+      st.textContent = "MediaRecorder unsupported in this browser; use `forma-studio shorts` CLI.";
       return;
     }
-    const dur = parseFloat(document.getElementById("shortDur").value || "10");
-    shortsState.startMs = performance.now();
-    shortsState.chunks = [];
-    const stream = shortsCanvas.captureStream(30);
+    const tl = activeTimeline();
+    const dur = Math.max(1.0, tl.duration || 10.0);
+    videoState.t = 0.0;
+    videoState.playing = true;
+    videoState.lastFrameMs = performance.now();
+    document.getElementById("btnVidPlay").textContent = "⏸ Pause";
+    videoState.chunks = [];
+    const stream = shortsCanvas.captureStream(tl.fps || 30);
     const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_000_000 });
-    rec.ondataavailable = (e) => { if (e.data.size > 0) shortsState.chunks.push(e.data); };
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+    rec.ondataavailable = (e) => { if (e.data.size > 0) videoState.chunks.push(e.data); };
     rec.onstop = () => {
-      shortsState.recording = false;
+      videoState.recording = false;
       btn.disabled = false;
-      btn.innerHTML = `<span class="rec-dot"></span> Record 9:16 Short`;
-      const blob = new Blob(shortsState.chunks, { type: mime });
+      btn.innerHTML = `<span class="rec-dot"></span> Render Video`;
+      const blob = new Blob(videoState.chunks, { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${(state.data?.manifest?.name || "forma")}_short_9x16.webm`;
+      a.download = `${(state.data?.manifest?.name || "forma")}_${videoState.aspect.replace(":","x")}.webm`;
       a.click();
-      st.textContent = `Saved ${(blob.size / (1024*1024)).toFixed(2)} MB 9:16 video! Ready for YouTube Shorts.`;
+      st.textContent = `Rendered ${(blob.size / (1024*1024)).toFixed(2)} MB (${videoState.aspect})`;
     };
-    shortsState.recording = true;
-    shortsState.recorder = rec;
+    videoState.recording = true;
+    videoState.recorder = rec;
     btn.disabled = true;
-    btn.textContent = `● Recording ${dur}s...`;
-    st.textContent = `Recording ${dur}s vertical 9:16 Short at 30 FPS...`;
+    btn.textContent = `● Rendering ${dur.toFixed(0)}s...`;
+    st.textContent = `Rendering ${dur.toFixed(1)}s ${videoState.aspect} 3D video...`;
     rec.start();
-    setTimeout(() => { if (rec.state === "recording") rec.stop(); }, dur * 1000);
   });
 
-  function renderFrame() {
+  function renderFrame(nowMs) {
     if (gl && state.activeStage === "viewport") {
       if (cam.spin) cam.yaw += 0.008;
       resizeCanvas();
       renderWebGLToCurrentCanvas();
     } else if (gl && state.activeStage === "shorts") {
-      renderShortsFrame();
+      renderVideoFrame(nowMs || performance.now());
     }
     requestAnimationFrame(renderFrame);
   }
@@ -1379,6 +1790,7 @@
     renderParamsList();
     renderFilesList();
     renderTimeline();
+    renderVideoTimelineUI();
     updateHud();
     if (state.activeStage === "views") refreshRenders();
   }

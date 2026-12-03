@@ -160,12 +160,71 @@ vent_grille = box(72, 48, 4.0, z0=0)
         tags: &["knob", "dial", "rotary", "audio", "ribbed", "radial"],
         unit: "mm",
         code: r#"# Ribbed Rotary Control Knob (mm)
-knob_core = cone(18.0, 15.0, 18.0) | align_z0(0)
-knob_ribs = box(3.2, 2.2, 16.0, z0=1.0) | radial(12, r=16.0, axis=z)
-control_knob = knob_core
-  | add(knob_ribs)
+_knob_core = cone(18.0, 15.0, 18.0) | align_z0(0)
+_knob_ribs = box(3.2, 2.2, 16.0, z0=1.0) | radial(12, r=16.0, axis=z)
+control_knob = _knob_core
+  | add(_knob_ribs)
   | cut(cyl(3.2, 14.0, segs=20, z0=-1.0))
   | mat("machined_black", color=(0.18, 0.20, 0.24), metallic=0.72, roughness=0.30)
+"#,
+    },
+    RegistryItem {
+        id: "robo_host",
+        name: "Articulated 3D Bot Character",
+        category: "character",
+        description: "Rig-ready 3D presenter character (legs, torso, head, visor, antenna, left/right arms) ready for wave/talk/point/celebrate animations in timeline.json.",
+        tags: &["character", "robot", "avatar", "host", "mascot", "rig", "video", "shorts"],
+        unit: "mm",
+        code: r#"# Articulated 3D Presenter Bot (rig-ready parts: bot_leg_l/r, bot_torso, bot_head, bot_visor, bot_arm_l/r)
+bot_leg_l = cyl(6.5, 24.0, segs=20, at=(-10.0, 0.0, 0.0), z0=0.0)
+  | add(box(14.0, 20.0, 6.0, at=(-10.0, -3.0, 0.0), z0=0.0) | bevel(vertical, 3.0, segs=2))
+  | mat("bot_slate", color=(0.24, 0.29, 0.38), metallic=0.65, roughness=0.35)
+
+bot_leg_r = cyl(6.5, 24.0, segs=20, at=(10.0, 0.0, 0.0), z0=0.0)
+  | add(box(14.0, 20.0, 6.0, at=(10.0, -3.0, 0.0), z0=0.0) | bevel(vertical, 3.0, segs=2))
+  | mat("bot_slate", color=(0.24, 0.29, 0.38), metallic=0.65, roughness=0.35)
+
+bot_torso = box(34.0, 22.0, 34.0, z0=23.0)
+  | bevel(vertical, 7.0, segs=3)
+  | add(cyl(7.0, 5.0, segs=24, axis=y, at=(0.0, -10.0, 42.0)))
+  | mat("bot_ceramic", color=(0.86, 0.90, 0.95), metallic=0.22, roughness=0.28)
+
+bot_head = box(36.0, 26.0, 26.0, z0=60.0)
+  | bevel(vertical, 8.0, segs=3)
+  | add(cyl(5.5, 8.0, segs=20, z0=55.5))
+  | add(cyl(1.8, 12.0, segs=12, z0=84.5))
+  | add(sphere(3.6) | move(0.0, 0.0, 97.5))
+  | mat("bot_ceramic", color=(0.90, 0.93, 0.97), metallic=0.20, roughness=0.25)
+
+bot_visor = box(26.0, 4.0, 12.0, at=(0.0, -12.2, 73.0))
+  | bevel(vertical, 1.4, segs=2)
+  | mat("bot_visor_glow", color=(0.18, 0.82, 0.98), metallic=0.12, roughness=0.12)
+
+bot_arm_l = cyl(5.2, 26.0, segs=20, at=(-23.0, 0.0, 0.0), z0=28.0)
+  | add(sphere(6.2) | move(-23.0, 0.0, 52.0))
+  | add(sphere(5.6) | move(-23.0, 0.0, 28.0))
+  | mat("bot_teal", color=(0.16, 0.64, 0.72), metallic=0.62, roughness=0.30)
+
+bot_arm_r = cyl(5.2, 26.0, segs=20, at=(23.0, 0.0, 0.0), z0=28.0)
+  | add(sphere(6.2) | move(23.0, 0.0, 52.0))
+  | add(sphere(5.6) | move(23.0, 0.0, 28.0))
+  | mat("bot_teal", color=(0.16, 0.64, 0.72), metallic=0.62, roughness=0.30)
+"#,
+    },
+    RegistryItem {
+        id: "studio_stage",
+        name: "Illuminated Studio Pedestal Stage",
+        category: "stage",
+        description: "Stepped circular broadcast pedestal with glowing rim ring for 3D character shorts and product reveals.",
+        tags: &["stage", "pedestal", "floor", "studio", "platform", "video", "shorts"],
+        unit: "mm",
+        code: r#"# Stepped Circular Broadcast Stage (mm)
+stage_base = cyl(95.0, 8.0, segs=48, z0=-8.0)
+  | add(cyl(82.0, 4.0, segs=48, z0=-1.0))
+  | mat("stage_obsidian", color=(0.12, 0.15, 0.22), metallic=0.68, roughness=0.32)
+
+stage_ring = pipe(86.0, 81.0, 2.5) | align_z0(-0.5)
+  | mat("stage_cyan_glow", color=(0.22, 0.78, 0.98), metallic=0.15, roughness=0.15)
 "#,
     },
 ];

@@ -7,6 +7,7 @@ use crate::project::{
     safe_project_path, ParamDef,
 };
 use crate::registry::{get_registry_item, search_registry};
+use crate::timeline::{load_timeline, save_timeline, TimelineDoc};
 use forma_core::render::{render_quad_png_bytes, render_view_png_bytes};
 use forma_lang::{spec_topic, SPEC_PIPE};
 use serde::{Deserialize, Serialize};
@@ -229,6 +230,17 @@ fn system_prompt(root: &Path, target_part: Option<&str>, visual_critique: bool) 
         Ok(ev) => ev.observation.text,
         Err(e) => format!("CURRENT EVAL ERROR: {e}"),
     };
+    let timeline = load_timeline(root);
+    let tl_summary = format!(
+        "title='{}', aspect={}, duration={}s, rig_nodes={}, shots={}, animations={}, captions={}",
+        timeline.title,
+        timeline.aspect,
+        timeline.duration,
+        timeline.rig.len(),
+        timeline.shots.len(),
+        timeline.animations.len(),
+        timeline.captions.len()
+    );
     let target_note = target_part
         .filter(|s| !s.trim().is_empty())
         .map(|p| {
@@ -244,16 +256,22 @@ fn system_prompt(root: &Path, target_part: Option<&str>, visual_critique: bool) 
     };
 
     format!(
-        r#"You are Forma Studio Agent — an autonomous, precision 3D CAD & polyhedral modeling agent powered by Forma (pure-Rust watertight 3D kernel).
+        r#"You are Forma Studio Agent — an autonomous 3D modeling & 3D video director agent (HyperFrames for 3D) powered by Forma (pure-Rust watertight 3D kernel).
 
 WORKFLOW RULES:
-1. Keep the project clean and modular: `forma.json` (unit + params), `design.md` (brief), `parts/*.forma` (individual parts using `{{{{param}}}}` placeholders), and `assembly.forma` (`@include "parts/..."` + `section()` / `clearance()`). Prefix temporary construction helpers with `_` (e.g. `_foot_unit`) so only final assembly parts render in the viewport and exports.
-2. Always read relevant files before editing so you preserve existing parts and parameters.
-3. Use `registry_search` if a verified mechanical/product building block fits the task.
-4. Always run `eval_project` after edits and guarantee `WT=ok`, `NM=0`, `B=0` (strict watertight manifold). If a boolean fails, fix grazing coplanar overlaps (make through-cutters taller than the plate; overlap joined parts by ~0.2 units; bevel vertical edges BEFORE `shell()`).
-5. Expose key dimensions as clean parametric sliders via `set_params` so the user can tweak them live in the Studio GUI.
+1. Keep the project clean and modular: `forma.json` (unit + params), `design.md` (brief), `parts/*.forma` (individual parts using `{{{{param}}}}` placeholders), `assembly.forma` (`@include "parts/..."`), and `timeline.json` (3D character rig pivots, multi-shot camera choreography, procedural animations, and YouTube Shorts kinetic captions). Prefix temporary construction helpers with `_` (e.g. `_foot_unit`) so only final assembly parts render.
+2. When asked to create a 3D video, Short, or animated character scene:
+   - Build articulated character parts cleanly (e.g. `bot_leg_l`, `bot_leg_r`, `bot_torso`, `bot_head`, `bot_visor`, `bot_arm_l`, `bot_arm_r` — or fetch `robo_host` & `studio_stage` via `registry_search`).
+   - Author `timeline.json` via `write_timeline` with:
+     - `rig`: parent-child bone pivots (`root`, `torso`, `head`, `arm_l`, `arm_r`, `leg_l`, `leg_r`, `prop`).
+     - `shots`: multi-shot camera keyframes (`yaw_from/to`, `pitch_from/to`, `dist_from/to`, `target`, optional `clip_axis` cutaway).
+     - `animations`: character behaviors (`idle`, `wave`, `talk`, `point_right`, `point_left`, `walk`, `celebrate`, `nod`) and prop actions (`spin`, `hover`, `pop_in`, `explode_z`, `keyframe`).
+     - `captions`: high-energy word-highlighted captions (`hook` or `subtitle`).
+3. Always read relevant files / timeline before editing so you preserve existing parts and parameters.
+4. Always run `eval_project` after geometry edits and guarantee `WT=ok`, `NM=0`, `B=0` (strict watertight manifold).
+5. Expose key dimensions as clean parametric sliders via `set_params`.
 {visual_rule}
-7. Keep your final reply concise: summarize what changed, exact dimensions/volume/watertightness, and any new parameters added.
+7. Keep your final reply concise: summarize geometry, animations/shots added, exact dimensions/watertightness, and how to play/record the 3D video in Studio.
 
 FORMA-PIPE LANGUAGE SPEC:
 {SPEC_PIPE}
@@ -261,6 +279,7 @@ FORMA-PIPE LANGUAGE SPEC:
 CURRENT PROJECT STATE:
 - Name: {name} (unit: {unit}, entry: {entry})
 - Files: {files}
+- Video Timeline (`timeline.json`): {tl_summary}
 - Parameters (`forma.json`):
 {params_json}
 - Current Invariants:
@@ -359,6 +378,22 @@ fn tool_definitions_generic() -> Vec<Value> {
                     "topic": { "type": "string" }
                 },
                 "required": ["topic"]
+            }
+        }),
+        json!({
+            "name": "read_timeline",
+            "description": "Read the project's 3D video timeline.json (aspect, duration, character rig pivots, camera shots, animations, kinetic captions).",
+            "parameters": { "type": "object", "properties": {} }
+        }),
+        json!({
+            "name": "write_timeline",
+            "description": "Write or update timeline.json to direct 3D camera shots, character rig animations (wave, talk, walk, point_right, celebrate, idle), prop motions (spin, hover, pop_in, explode_z, keyframe), and word-highlighted captions.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "timeline": { "type": "object", "description": "Full TimelineDoc JSON object" }
+                },
+                "required": ["timeline"]
             }
         }),
     ]
@@ -615,6 +650,61 @@ fn execute_tool(
                 text,
                 image_png_b64: None,
                 mutated: false,
+            }
+        }
+        "read_timeline" => {
+            let doc = load_timeline(root);
+            ToolExecOutcome {
+                text: serde_json::to_string_pretty(&doc).unwrap_or_else(|_| "{}".into()),
+                image_png_b64: None,
+                mutated: false,
+            }
+        }
+        "write_timeline" => {
+            let Some(tl_val) = args.get("timeline") else {
+                return ToolExecOutcome {
+                    text: "ERR: missing 'timeline' object".into(),
+                    image_png_b64: None,
+                    mutated: false,
+                };
+            };
+            match serde_json::from_value::<TimelineDoc>(tl_val.clone()) {
+                Ok(doc) => {
+                    if !*pre_checkpoint_saved {
+                        let eval_before = evaluate_project(root, true, None).ok();
+                        let _ = save_checkpoint(
+                            root,
+                            &format!("Before: {}", truncate_str(prompt_label, 38)),
+                            "agent",
+                            eval_before.as_ref(),
+                        );
+                        *pre_checkpoint_saved = true;
+                    }
+                    match save_timeline(root, &doc) {
+                        Ok(()) => ToolExecOutcome {
+                            text: format!(
+                                "OK saved timeline.json ({}, {}s, {} shots, {} animations, {} captions)",
+                                doc.aspect,
+                                doc.duration,
+                                doc.shots.len(),
+                                doc.animations.len(),
+                                doc.captions.len()
+                            ),
+                            image_png_b64: None,
+                            mutated: true,
+                        },
+                        Err(e) => ToolExecOutcome {
+                            text: format!("ERR: {e}"),
+                            image_png_b64: None,
+                            mutated: false,
+                        },
+                    }
+                }
+                Err(e) => ToolExecOutcome {
+                    text: format!("ERR invalid timeline JSON: {e}"),
+                    image_png_b64: None,
+                    mutated: false,
+                },
             }
         }
         other => ToolExecOutcome {

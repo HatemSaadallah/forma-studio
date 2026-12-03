@@ -519,6 +519,254 @@ pub fn init_project(root: &Path, name: &str, template: &str) -> Result<FormaMani
         .to_lowercase()
         .as_str()
     {
+        "short" | "video" | "character" => {
+            let mut params = BTreeMap::new();
+            params.insert(
+                "bot_x".into(),
+                ParamDef {
+                    value: -38.0,
+                    min: -60.0,
+                    max: -15.0,
+                    step: 2.0,
+                    label: "Character X Pos (mm)".into(),
+                    description: "Horizontal stage position of Forma-Bot presenter".into(),
+                },
+            );
+            params.insert(
+                "prop_x".into(),
+                ParamDef {
+                    value: 38.0,
+                    min: 15.0,
+                    max: 65.0,
+                    step: 2.0,
+                    label: "Hero Prop X Pos (mm)".into(),
+                    description: "Horizontal stage position of the floating 3D prop".into(),
+                },
+            );
+            params.insert(
+                "core_r".into(),
+                ParamDef {
+                    value: 14.0,
+                    min: 8.0,
+                    max: 22.0,
+                    step: 1.0,
+                    label: "Reactor Core Radius (mm)".into(),
+                    description: "Radius of the hovering golden core orb".into(),
+                },
+            );
+            let m = FormaManifest {
+                name: name.into(),
+                description: "12-second animated 3D YouTube Short featuring an articulated robot host and hovering quantum core".into(),
+                unit: "mm".into(),
+                entry: "assembly.forma".into(),
+                params,
+                exports: default_exports(),
+            };
+            let design = "# 3D Video Brief — Forma-Bot Quantum Core Short (9:16)\n\n\
+                - **Format:** 12-second 9:16 vertical 3D video (`timeline.json`).\n\
+                - **Cast & Props:**\n\
+                  - **Forma-Bot (`parts/character.forma`):** Articulated 7-part 3D character rigged with shoulder, neck, and torso pivots (`wave`, `talk`, `point_right`, `celebrate`).\n\
+                  - **Quantum Core (`parts/prop.forma`):** Hovering gyroscopic 3D reactor with spinning nested rings and golden core.\n\
+                  - **Broadcast Stage (`parts/stage.forma`):** Illuminated obsidian pedestal with glowing cyan rim.\n\
+                - **Shots:** 1) Bot Wave Hook → 2) Point & Core Reveal → 3) Cutaway Close-Up → 4) Hero Celebration Outro.\n";
+            let part_stage = "\
+# Stepped broadcast pedestal stage
+stage_base = cyl(96.0, 10.0, segs=48, z0=-10.0)
+  | add(cyl(82.0, 3.0, segs=48, z0=-1.5))
+  | mat(\"stage_obsidian\", color=(0.11, 0.14, 0.21), metallic=0.68, roughness=0.34)
+
+stage_ring = pipe(87.0, 82.0, 2.5) | align_z0(-0.5)
+  | mat(\"stage_cyan_glow\", color=(0.20, 0.78, 0.98), metallic=0.14, roughness=0.14)
+";
+            let part_char = "\
+# Articulated 3D Presenter Character (Forma-Bot) positioned at x = {{bot_x}}
+bot_leg_l = cyl(6.2, 24.0, segs=20, at=({{bot_x}} - 9.5, 0.0, 0.0), z0=0.0)
+  | add(box(13.5, 19.0, 6.0, at=({{bot_x}} - 9.5, -3.0, 0.0), z0=0.0) | bevel(vertical, 3.0, segs=2))
+  | mat(\"bot_slate\", color=(0.23, 0.28, 0.37), metallic=0.68, roughness=0.34)
+
+bot_leg_r = cyl(6.2, 24.0, segs=20, at=({{bot_x}} + 9.5, 0.0, 0.0), z0=0.0)
+  | add(box(13.5, 19.0, 6.0, at=({{bot_x}} + 9.5, -3.0, 0.0), z0=0.0) | bevel(vertical, 3.0, segs=2))
+  | mat(\"bot_slate\", color=(0.23, 0.28, 0.37), metallic=0.68, roughness=0.34)
+
+bot_torso = box(34.0, 22.0, 34.0, at=({{bot_x}}, 0.0, 0.0), z0=23.0)
+  | bevel(vertical, 7.0, segs=3)
+  | add(cyl(7.0, 5.0, segs=24, axis=y, at=({{bot_x}}, -10.0, 42.0)))
+  | mat(\"bot_ceramic\", color=(0.88, 0.91, 0.96), metallic=0.20, roughness=0.26)
+
+bot_head = box(36.0, 26.0, 26.0, at=({{bot_x}}, 0.0, 0.0), z0=60.0)
+  | bevel(vertical, 8.0, segs=3)
+  | add(cyl(5.5, 8.0, segs=20, at=({{bot_x}}, 0.0, 0.0), z0=55.5))
+  | add(cyl(1.8, 12.0, segs=12, at=({{bot_x}}, 0.0, 0.0), z0=84.5))
+  | add(sphere(3.6) | move({{bot_x}}, 0.0, 97.5))
+  | mat(\"bot_ceramic\", color=(0.91, 0.94, 0.98), metallic=0.18, roughness=0.24)
+
+bot_visor = box(26.0, 4.0, 12.0, at=({{bot_x}}, -12.2, 73.0))
+  | bevel(vertical, 1.4, segs=2)
+  | mat(\"bot_visor_glow\", color=(0.20, 0.84, 1.0), metallic=0.10, roughness=0.10)
+
+bot_arm_l = cyl(5.0, 26.0, segs=20, at=({{bot_x}} - 22.5, 0.0, 0.0), z0=28.0)
+  | add(sphere(6.0) | move({{bot_x}} - 22.5, 0.0, 52.0))
+  | add(sphere(5.4) | move({{bot_x}} - 22.5, 0.0, 28.0))
+  | mat(\"bot_teal\", color=(0.16, 0.64, 0.72), metallic=0.62, roughness=0.30)
+
+bot_arm_r = cyl(5.0, 26.0, segs=20, at=({{bot_x}} + 22.5, 0.0, 0.0), z0=28.0)
+  | add(sphere(6.0) | move({{bot_x}} + 22.5, 0.0, 52.0))
+  | add(sphere(5.4) | move({{bot_x}} + 22.5, 0.0, 28.0))
+  | mat(\"bot_teal\", color=(0.16, 0.64, 0.72), metallic=0.62, roughness=0.30)
+";
+            let part_prop = "\
+# Hovering Gyroscopic Quantum Core Prop positioned at x = {{prop_x}}
+core_emitter = cyl(24.0, 8.0, segs=32, at=({{prop_x}}, 0.0, 0.0), z0=0.0)
+  | add(cone(20.0, 14.0, 6.0) | align_z0(7.0) | move({{prop_x}}, 0.0, 0.0))
+  | mat(\"emitter_copper\", color=(0.80, 0.46, 0.30), metallic=0.88, roughness=0.28)
+
+core_orb = sphere({{core_r}})
+  | move({{prop_x}}, 0.0, 54.0)
+  | mat(\"core_amber_glow\", color=(0.98, 0.68, 0.20), metallic=0.22, roughness=0.14)
+
+core_ring_inner = torus({{core_r}} + 8.0, 2.4)
+  | rot(55, 20, 0)
+  | move({{prop_x}}, 0.0, 54.0)
+  | mat(\"ring_brass\", color=(0.88, 0.72, 0.36), metallic=0.92, roughness=0.20)
+
+core_ring_outer = torus({{core_r}} + 15.0, 2.8)
+  | rot(72, -35, 0)
+  | move({{prop_x}}, 0.0, 54.0)
+  | mat(\"ring_teal\", color=(0.18, 0.74, 0.86), metallic=0.78, roughness=0.24)
+";
+            let asm = "\
+@include \"parts/stage.forma\"
+@include \"parts/character.forma\"
+@include \"parts/prop.forma\"
+";
+            let tl_json = r##"{
+  "title": "Forma-Bot Presents: Quantum Core",
+  "aspect": "9:16",
+  "fps": 30,
+  "duration": 12.0,
+  "background": {
+    "top_color": "#0c1428",
+    "bottom_color": "#060912",
+    "badge": "FORMA 3D VIDEO STUDIO",
+    "show_telemetry": true
+  },
+  "rig": [
+    { "part": "bot_torso", "parent": null, "pivot": [-38.0, 0.0, 24.0], "role": "torso" },
+    { "part": "bot_head", "parent": "bot_torso", "pivot": [-38.0, 0.0, 60.0], "role": "head" },
+    { "part": "bot_visor", "parent": "bot_head", "pivot": [-38.0, 0.0, 60.0], "role": "visor" },
+    { "part": "bot_arm_l", "parent": "bot_torso", "pivot": [-60.5, 0.0, 52.0], "role": "arm_l" },
+    { "part": "bot_arm_r", "parent": "bot_torso", "pivot": [-15.5, 0.0, 52.0], "role": "arm_r" },
+    { "part": "bot_leg_l", "parent": null, "pivot": [-47.5, 0.0, 24.0], "role": "leg_l" },
+    { "part": "bot_leg_r", "parent": null, "pivot": [-28.5, 0.0, 24.0], "role": "leg_r" },
+    { "part": "core_orb", "parent": null, "pivot": [38.0, 0.0, 54.0], "role": "prop" },
+    { "part": "core_ring_inner", "parent": "core_orb", "pivot": [38.0, 0.0, 54.0], "role": "prop" },
+    { "part": "core_ring_outer", "parent": "core_orb", "pivot": [38.0, 0.0, 54.0], "role": "prop" }
+  ],
+  "shots": [
+    {
+      "id": "shot_hook",
+      "label": "1. Bot Wave Hook",
+      "start": 0.0,
+      "end": 3.0,
+      "target": [-38.0, 0.0, 56.0],
+      "target_end": [-32.0, 0.0, 54.0],
+      "yaw_from": -1.85,
+      "yaw_to": -1.45,
+      "pitch_from": 0.16,
+      "pitch_to": 0.22,
+      "dist_from": 195.0,
+      "dist_to": 210.0,
+      "clip_axis": "none",
+      "clip_from": 1.0,
+      "clip_to": 1.0,
+      "easing": "easeInOut"
+    },
+    {
+      "id": "shot_reveal",
+      "label": "2. Point & Core Reveal",
+      "start": 3.0,
+      "end": 6.5,
+      "target": [-10.0, 0.0, 48.0],
+      "target_end": [8.0, 0.0, 50.0],
+      "yaw_from": -1.45,
+      "yaw_to": -1.10,
+      "pitch_from": 0.22,
+      "pitch_to": 0.34,
+      "dist_from": 265.0,
+      "dist_to": 290.0,
+      "clip_axis": "none",
+      "clip_from": 1.0,
+      "clip_to": 1.0,
+      "easing": "easeInOut"
+    },
+    {
+      "id": "shot_cutaway",
+      "label": "3. Core Close-Up",
+      "start": 6.5,
+      "end": 9.5,
+      "target": [38.0, 0.0, 52.0],
+      "target_end": [38.0, 0.0, 54.0],
+      "yaw_from": -1.1,
+      "yaw_to": 0.45,
+      "pitch_from": 0.32,
+      "pitch_to": 0.44,
+      "dist_from": 155.0,
+      "dist_to": 145.0,
+      "clip_axis": "z",
+      "clip_from": 1.0,
+      "clip_to": 0.48,
+      "easing": "easeInOut"
+    },
+    {
+      "id": "shot_outro",
+      "label": "4. Hero Celebration",
+      "start": 9.5,
+      "end": 12.0,
+      "target": [0.0, 0.0, 48.0],
+      "target_end": [0.0, 0.0, 52.0],
+      "yaw_from": -1.75,
+      "yaw_to": -1.25,
+      "pitch_from": 0.24,
+      "pitch_to": 0.30,
+      "dist_from": 295.0,
+      "dist_to": 275.0,
+      "clip_axis": "none",
+      "clip_from": 1.0,
+      "clip_to": 1.0,
+      "easing": "easeOut"
+    }
+  ],
+  "animations": [
+    { "id": "anim_idle", "target": "bot", "action": "idle", "start": 0.0, "end": 12.0, "intensity": 1.0 },
+    { "id": "anim_wave", "target": "bot", "action": "wave", "start": 0.1, "end": 2.8, "intensity": 1.1 },
+    { "id": "anim_talk", "target": "bot", "action": "talk", "start": 2.8, "end": 6.5, "intensity": 1.0 },
+    { "id": "anim_point", "target": "bot", "action": "point_right", "start": 3.2, "end": 6.4, "intensity": 1.0 },
+    { "id": "anim_celebrate", "target": "bot", "action": "celebrate", "start": 9.5, "end": 12.0, "intensity": 1.15 },
+    { "id": "anim_core_pop", "target": "core_orb", "action": "pop_in", "start": 3.0, "end": 4.2, "intensity": 1.0 },
+    { "id": "anim_core_hover", "target": "core_orb", "action": "hover", "start": 4.2, "end": 12.0, "intensity": 1.0 },
+    { "id": "anim_ring_in", "target": "core_ring_inner", "action": "spin", "start": 3.0, "end": 12.0, "intensity": 1.4 },
+    { "id": "anim_ring_out", "target": "core_ring_outer", "action": "spin", "start": 3.0, "end": 12.0, "intensity": -0.9 }
+  ],
+  "captions": [
+    { "id": "c1", "start": 0.1, "end": 2.9, "text": "THIS ENTIRE 3D VIDEO WAS WRITTEN AS CODE", "style": "hook", "accent": "#38bdf8" },
+    { "id": "c2", "start": 3.1, "end": 6.3, "text": "RIGGED 3D CHARACTERS PLUS WATERTIGHT PROPS", "style": "subtitle", "accent": "#34d399" },
+    { "id": "c3", "start": 6.6, "end": 9.4, "text": "LIVE CUTAWAY SLICES WITH ZERO BLENDER", "style": "subtitle", "accent": "#fbbf24" },
+    { "id": "c4", "start": 9.6, "end": 11.9, "text": "BUILT IN PURE RUST WITH FORMA STUDIO", "style": "subtitle", "accent": "#38bdf8" }
+  ]
+}
+"##;
+            (
+                m,
+                design,
+                vec![
+                    ("parts/stage.forma", part_stage),
+                    ("parts/character.forma", part_char),
+                    ("parts/prop.forma", part_prop),
+                    ("assembly.forma", asm),
+                    ("timeline.json", tl_json),
+                ],
+            )
+        }
         "flange" => {
             let mut params = BTreeMap::new();
             params.insert(

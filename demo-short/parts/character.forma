@@ -1,0 +1,34 @@
+# Articulated 3D Presenter Character (Forma-Bot) positioned at x = {{bot_x}}
+bot_leg_l = cyl(6.2, 24.0, segs=20, at=({{bot_x}} - 9.5, 0.0, 0.0), z0=0.0)
+  | add(box(13.5, 19.0, 6.0, at=({{bot_x}} - 9.5, -3.0, 0.0), z0=0.0) | bevel(vertical, 3.0, segs=2))
+  | mat("bot_slate", color=(0.23, 0.28, 0.37), metallic=0.68, roughness=0.34)
+
+bot_leg_r = cyl(6.2, 24.0, segs=20, at=({{bot_x}} + 9.5, 0.0, 0.0), z0=0.0)
+  | add(box(13.5, 19.0, 6.0, at=({{bot_x}} + 9.5, -3.0, 0.0), z0=0.0) | bevel(vertical, 3.0, segs=2))
+  | mat("bot_slate", color=(0.23, 0.28, 0.37), metallic=0.68, roughness=0.34)
+
+bot_torso = box(34.0, 22.0, 34.0, at=({{bot_x}}, 0.0, 0.0), z0=23.0)
+  | bevel(vertical, 7.0, segs=3)
+  | add(cyl(7.0, 5.0, segs=24, axis=y, at=({{bot_x}}, -10.0, 42.0)))
+  | mat("bot_ceramic", color=(0.88, 0.91, 0.96), metallic=0.20, roughness=0.26)
+
+bot_head = box(36.0, 26.0, 26.0, at=({{bot_x}}, 0.0, 0.0), z0=60.0)
+  | bevel(vertical, 8.0, segs=3)
+  | add(cyl(5.5, 8.0, segs=20, at=({{bot_x}}, 0.0, 0.0), z0=55.5))
+  | add(cyl(1.8, 12.0, segs=12, at=({{bot_x}}, 0.0, 0.0), z0=84.5))
+  | add(sphere(3.6) | move({{bot_x}}, 0.0, 97.5))
+  | mat("bot_ceramic", color=(0.91, 0.94, 0.98), metallic=0.18, roughness=0.24)
+
+bot_visor = box(26.0, 4.0, 12.0, at=({{bot_x}}, -12.2, 73.0))
+  | bevel(vertical, 1.4, segs=2)
+  | mat("bot_visor_glow", color=(0.20, 0.84, 1.0), metallic=0.10, roughness=0.10)
+
+bot_arm_l = cyl(5.0, 26.0, segs=20, at=({{bot_x}} - 22.5, 0.0, 0.0), z0=28.0)
+  | add(sphere(6.0) | move({{bot_x}} - 22.5, 0.0, 52.0))
+  | add(sphere(5.4) | move({{bot_x}} - 22.5, 0.0, 28.0))
+  | mat("bot_teal", color=(0.16, 0.64, 0.72), metallic=0.62, roughness=0.30)
+
+bot_arm_r = cyl(5.0, 26.0, segs=20, at=({{bot_x}} + 22.5, 0.0, 0.0), z0=28.0)
+  | add(sphere(6.0) | move({{bot_x}} + 22.5, 0.0, 52.0))
+  | add(sphere(5.4) | move({{bot_x}} + 22.5, 0.0, 28.0))
+  | mat("bot_teal", color=(0.16, 0.64, 0.72), metallic=0.62, roughness=0.30)
