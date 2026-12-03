@@ -8,6 +8,7 @@ use crate::project::{
 };
 use crate::registry::{get_registry_item, search_registry};
 use crate::timeline::{load_timeline, save_timeline, TimelineDoc};
+use crate::tts::{generate_tts, TtsRequest};
 use forma_core::render::{render_quad_png_bytes, render_view_png_bytes};
 use forma_lang::{spec_topic, SPEC_PIPE};
 use serde::{Deserialize, Serialize};
@@ -396,6 +397,20 @@ fn tool_definitions_generic() -> Vec<Value> {
                 "required": ["timeline"]
             }
         }),
+        json!({
+            "name": "generate_tts",
+            "description": "Synthesize a voiceover MP3 (Arabic, English, French, etc.) and automatically attach it to timeline.json. Supports 'edge' (free neural voices like ar-SA-HamedNeural, en-US-AndrewNeural), 'openai', and 'elevenlabs'.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "text": { "type": "string", "description": "Narration script to speak (leave empty with from_timeline=true to voice timeline captions)" },
+                    "provider": { "type": "string", "description": "edge (default, free), openai, or elevenlabs" },
+                    "voice": { "type": "string", "description": "Voice name/ID e.g. ar-SA-HamedNeural, ar-EG-ShakirNeural, en-US-AndrewNeural, onyx" },
+                    "rate": { "type": "string", "description": "Speed adjustment for edge TTS e.g. +10%, +0%, -5%" },
+                    "from_timeline": { "type": "boolean" }
+                }
+            }
+        }),
     ]
 }
 
@@ -702,6 +717,29 @@ fn execute_tool(
                 }
                 Err(e) => ToolExecOutcome {
                     text: format!("ERR invalid timeline JSON: {e}"),
+                    image_png_b64: None,
+                    mutated: false,
+                },
+            }
+        }
+        "generate_tts" => {
+            let tts_req: TtsRequest = serde_json::from_value(args.clone()).unwrap_or_default();
+            match generate_tts(root, &tts_req) {
+                Ok(res) => ToolExecOutcome {
+                    text: format!(
+                        "OK generated TTS audio '{}' ({} KB, provider={}, voice={}, rtl={}, attached_to_timeline={})",
+                        res.path,
+                        res.bytes / 1024,
+                        res.provider,
+                        res.voice,
+                        res.rtl_detected,
+                        res.attached_to_timeline
+                    ),
+                    image_png_b64: None,
+                    mutated: true,
+                },
+                Err(e) => ToolExecOutcome {
+                    text: format!("TTS ERR: {e}"),
                     image_png_b64: None,
                     mutated: false,
                 },

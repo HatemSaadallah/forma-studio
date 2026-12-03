@@ -11,6 +11,7 @@ use crate::project::{
 };
 use crate::registry::{get_registry_item, search_registry};
 use crate::timeline::{load_timeline, save_timeline, TimelineDoc};
+use crate::tts::{generate_tts, TtsRequest, VOICE_PRESETS};
 use crate::viewport::serialize_scene_viewport;
 use forma_core::export::{export_mesh_bytes_with_unit, write_scene_glb_bytes_with_unit};
 use forma_core::render::{
@@ -355,6 +356,21 @@ fn handle_connection(mut stream: TcpStream, state: Arc<StudioState>) {
                         write_json(&mut stream, "200 OK", &json!({ "ok": true, "timeline": doc }));
                     }
                     Err(e) => write_json(&mut stream, "500 Internal Server Error", &json!({ "error": e })),
+                },
+                Err(e) => write_json(&mut stream, "400 Bad Request", &json!({ "error": e.to_string() })),
+            }
+        }
+        ("GET", "/api/tts/voices") => {
+            write_json(&mut stream, "200 OK", &json!({ "voices": VOICE_PRESETS }));
+        }
+        ("POST", "/api/tts") => {
+            match serde_json::from_slice::<TtsRequest>(&req.body) {
+                Ok(tts_req) => match generate_tts(&state.root, &tts_req) {
+                    Ok(res) => {
+                        state.broadcast("scene_updated", &json!({ "ts": now_unix() }).to_string());
+                        write_json(&mut stream, "200 OK", &json!({ "ok": true, "result": res }));
+                    }
+                    Err(e) => write_json(&mut stream, "422 Unprocessable Entity", &json!({ "error": e })),
                 },
                 Err(e) => write_json(&mut stream, "400 Bad Request", &json!({ "error": e.to_string() })),
             }

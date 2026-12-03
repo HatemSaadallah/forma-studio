@@ -121,8 +121,16 @@ forma-studio preview [dir] [--port 4173] [--host 127.0.0.1] [--no-open]
 forma-studio check [dir]
 forma-studio build [dir] [--out dist]
 forma-studio shorts [dir] [--out shorts] [--param NAME] [--frames 48] [--fps 24] [--size 768] [--hook "..."]
+forma-studio tts [dir] [--text "..."] [--from-timeline] [--provider edge|openai|elevenlabs] [--voice ar-SA-HamedNeural] [--rate +10%] [--out assets/voiceover.mp3]
 forma-studio agent [dir] --prompt "..." [--provider openai|anthropic|gemini|openrouter|ollama|demo] [--model MODEL]
 ```
+
+## Built-In Multilingual TTS (Arabic, English, French, Spanish & More)
+
+TTS is built directly into **Forma Studio** across the **GUI**, **CLI**, and **AI Agent**:
+- **Studio GUI:** Click **`🎙 Voiceover TTS`** inside the `▶ 3D Video Studio` tab, pick a provider (**Free Neural Edge TTS**, **OpenAI TTS**, or **ElevenLabs Multilingual v2**), select a voice (e.g. `ar-SA-HamedNeural`, `ar-EG-ShakirNeural`, `en-US-AndrewNeural`, `onyx`), and click **Generate & Attach** — automatically attaches to `timeline.json`, auto-enables RTL captions for Arabic, and mixes audio into video exports.
+- **CLI:** `forma-studio tts ./demo-arabic-short --from-timeline --provider edge --voice ar-SA-HamedNeural --rate +10%`
+- **AI Agent Tool:** The autonomous agent can call `generate_tts` directly when creating 3D Shorts end-to-end.
 
 ## AI Provider Configuration
 

@@ -12,6 +12,7 @@ mod project;
 mod registry;
 mod server;
 mod timeline;
+mod tts;
 mod viewport;
 
 use agent::{run_agent_turn, AgentConfig, AgentTurnRequest};
@@ -30,6 +31,7 @@ fn print_help() {
            forma-studio check [dir]\n\
            forma-studio build [dir] [--out dist]\n\
            forma-studio shorts [dir] [--out shorts] [--param NAME] [--frames 48] [--fps 24] [--size 768] [--hook \"...\"]\n\
+           forma-studio tts [dir] [--text \"...\"] [--from-timeline] [--provider edge|openai|elevenlabs] [--voice NAME] [--rate +0%] [--out assets/voiceover.mp3]\n\
            forma-studio agent [dir] --prompt \"...\" [--provider ...] [--model ...] [--no-visual]\n\
            forma-studio [dir]   (shortcut: scaffolds starter workspace if empty and launches Studio GUI)\n\
          \n\
@@ -230,6 +232,84 @@ fn main() {
                             "Tip: install ffmpeg or open Studio's 'Shorts 9:16' tab for 1-click WebGL2 9:16 video recording."
                         );
                     }
+                }
+                Err(e) => {
+                    eprintln!("ERR: {e}");
+                    process::exit(1);
+                }
+            }
+        }
+        "tts" => {
+            let mut dir = PathBuf::from(".");
+            let mut dir_set = false;
+            let mut req = tts::TtsRequest::default();
+            let mut i = 1;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--text" | "-t" if i + 1 < args.len() => {
+                        req.text = args[i + 1].clone();
+                        i += 2;
+                    }
+                    "--file" | "-f" if i + 1 < args.len() => {
+                        match std::fs::read_to_string(&args[i + 1]) {
+                            Ok(s) => req.text = s,
+                            Err(e) => {
+                                eprintln!("ERR: failed to read text file: {e}");
+                                process::exit(1);
+                            }
+                        }
+                        i += 2;
+                    }
+                    "--provider" | "-p" if i + 1 < args.len() => {
+                        req.provider = args[i + 1].clone();
+                        i += 2;
+                    }
+                    "--voice" | "-v" if i + 1 < args.len() => {
+                        req.voice = args[i + 1].clone();
+                        i += 2;
+                    }
+                    "--model" | "-m" if i + 1 < args.len() => {
+                        req.model = args[i + 1].clone();
+                        i += 2;
+                    }
+                    "--rate" | "-r" if i + 1 < args.len() => {
+                        req.rate = args[i + 1].clone();
+                        i += 2;
+                    }
+                    "--out" | "-o" if i + 1 < args.len() => {
+                        req.out_path = args[i + 1].clone();
+                        i += 2;
+                    }
+                    "--from-timeline" => {
+                        req.from_timeline = true;
+                        i += 1;
+                    }
+                    "--no-attach" => {
+                        req.attach_timeline = false;
+                        i += 1;
+                    }
+                    arg if !arg.starts_with('-') && !dir_set => {
+                        dir = PathBuf::from(arg);
+                        dir_set = true;
+                        i += 1;
+                    }
+                    _ => i += 1,
+                }
+            }
+            if req.text.trim().is_empty() && !req.from_timeline {
+                req.from_timeline = true;
+            }
+            match tts::generate_tts(&dir, &req) {
+                Ok(res) => {
+                    println!(
+                        "Generated TTS voiceover: {} ({} KB, provider={}, voice={}, rtl={}, attached={})",
+                        res.path,
+                        res.bytes / 1024,
+                        res.provider,
+                        res.voice,
+                        res.rtl_detected,
+                        res.attached_to_timeline
+                    );
                 }
                 Err(e) => {
                     eprintln!("ERR: {e}");
@@ -531,6 +611,11 @@ mod tests {
         let glb_raw = http_get("/api/export?format=glb");
         let gsplit = glb_raw.windows(4).position(|w| w == b"\r\n\r\n").unwrap() + 4;
         assert_eq!(&glb_raw[gsplit..gsplit + 4], b"glTF", "expected glTF binary magic");
+
+        let voices_raw = String::from_utf8_lossy(&http_get("/api/tts/voices")).into_owned();
+        assert!(voices_raw.contains("ar-SA-HamedNeural") && voices_raw.contains("onyx"));
+        assert!(tts::contains_rtl("مضيق هرمز"));
+        assert!(!tts::contains_rtl("Forma Studio"));
 
         let _ = std::fs::remove_dir_all(&dir);
     }

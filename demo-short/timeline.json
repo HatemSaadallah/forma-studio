@@ -3,6 +3,8 @@
   "aspect": "9:16",
   "fps": 30,
   "duration": 12.0,
+  "audio": "assets/voiceover.mp3",
+  "rtl": false,
   "background": {
     "top_color": "#0c1428",
     "bottom_color": "#060912",
@@ -10,16 +12,106 @@
     "show_telemetry": true
   },
   "rig": [
-    { "part": "bot_torso", "parent": null, "pivot": [-38.0, 0.0, 24.0], "role": "torso" },
-    { "part": "bot_head", "parent": "bot_torso", "pivot": [-38.0, 0.0, 60.0], "role": "head" },
-    { "part": "bot_visor", "parent": "bot_head", "pivot": [-38.0, 0.0, 60.0], "role": "visor" },
-    { "part": "bot_arm_l", "parent": "bot_torso", "pivot": [-60.5, 0.0, 52.0], "role": "arm_l" },
-    { "part": "bot_arm_r", "parent": "bot_torso", "pivot": [-15.5, 0.0, 52.0], "role": "arm_r" },
-    { "part": "bot_leg_l", "parent": null, "pivot": [-47.5, 0.0, 24.0], "role": "leg_l" },
-    { "part": "bot_leg_r", "parent": null, "pivot": [-28.5, 0.0, 24.0], "role": "leg_r" },
-    { "part": "core_orb", "parent": null, "pivot": [38.0, 0.0, 54.0], "role": "prop" },
-    { "part": "core_ring_inner", "parent": "core_orb", "pivot": [38.0, 0.0, 54.0], "role": "prop" },
-    { "part": "core_ring_outer", "parent": "core_orb", "pivot": [38.0, 0.0, 54.0], "role": "prop" }
+    {
+      "part": "bot_torso",
+      "parent": null,
+      "pivot": [
+        -38.0,
+        0.0,
+        24.0
+      ],
+      "role": "torso"
+    },
+    {
+      "part": "bot_head",
+      "parent": "bot_torso",
+      "pivot": [
+        -38.0,
+        0.0,
+        60.0
+      ],
+      "role": "head"
+    },
+    {
+      "part": "bot_visor",
+      "parent": "bot_head",
+      "pivot": [
+        -38.0,
+        0.0,
+        60.0
+      ],
+      "role": "visor"
+    },
+    {
+      "part": "bot_arm_l",
+      "parent": "bot_torso",
+      "pivot": [
+        -60.5,
+        0.0,
+        52.0
+      ],
+      "role": "arm_l"
+    },
+    {
+      "part": "bot_arm_r",
+      "parent": "bot_torso",
+      "pivot": [
+        -15.5,
+        0.0,
+        52.0
+      ],
+      "role": "arm_r"
+    },
+    {
+      "part": "bot_leg_l",
+      "parent": null,
+      "pivot": [
+        -47.5,
+        0.0,
+        24.0
+      ],
+      "role": "leg_l"
+    },
+    {
+      "part": "bot_leg_r",
+      "parent": null,
+      "pivot": [
+        -28.5,
+        0.0,
+        24.0
+      ],
+      "role": "leg_r"
+    },
+    {
+      "part": "core_orb",
+      "parent": null,
+      "pivot": [
+        38.0,
+        0.0,
+        54.0
+      ],
+      "role": "prop"
+    },
+    {
+      "part": "core_ring_inner",
+      "parent": "core_orb",
+      "pivot": [
+        38.0,
+        0.0,
+        54.0
+      ],
+      "role": "prop"
+    },
+    {
+      "part": "core_ring_outer",
+      "parent": "core_orb",
+      "pivot": [
+        38.0,
+        0.0,
+        54.0
+      ],
+      "role": "prop"
+    }
   ],
   "shots": [
     {
@@ -27,8 +119,16 @@
       "label": "1. Bot Wave Hook",
       "start": 0.0,
       "end": 3.0,
-      "target": [-38.0, 0.0, 56.0],
-      "target_end": [-32.0, 0.0, 54.0],
+      "target": [
+        -38.0,
+        0.0,
+        56.0
+      ],
+      "target_end": [
+        -32.0,
+        0.0,
+        54.0
+      ],
       "yaw_from": -1.85,
       "yaw_to": -1.45,
       "pitch_from": 0.16,
@@ -45,10 +145,18 @@
       "label": "2. Point & Core Reveal",
       "start": 3.0,
       "end": 6.5,
-      "target": [-10.0, 0.0, 48.0],
-      "target_end": [8.0, 0.0, 50.0],
+      "target": [
+        -10.0,
+        0.0,
+        48.0
+      ],
+      "target_end": [
+        8.0,
+        0.0,
+        50.0
+      ],
       "yaw_from": -1.45,
-      "yaw_to": -1.10,
+      "yaw_to": -1.1,
       "pitch_from": 0.22,
       "pitch_to": 0.34,
       "dist_from": 265.0,
@@ -63,8 +171,16 @@
       "label": "3. Core Close-Up",
       "start": 6.5,
       "end": 9.5,
-      "target": [38.0, 0.0, 52.0],
-      "target_end": [38.0, 0.0, 54.0],
+      "target": [
+        38.0,
+        0.0,
+        52.0
+      ],
+      "target_end": [
+        38.0,
+        0.0,
+        54.0
+      ],
       "yaw_from": -1.1,
       "yaw_to": 0.45,
       "pitch_from": 0.32,
@@ -81,12 +197,20 @@
       "label": "4. Hero Celebration",
       "start": 9.5,
       "end": 12.0,
-      "target": [0.0, 0.0, 48.0],
-      "target_end": [0.0, 0.0, 52.0],
+      "target": [
+        0.0,
+        0.0,
+        48.0
+      ],
+      "target_end": [
+        0.0,
+        0.0,
+        52.0
+      ],
       "yaw_from": -1.75,
       "yaw_to": -1.25,
       "pitch_from": 0.24,
-      "pitch_to": 0.30,
+      "pitch_to": 0.3,
       "dist_from": 295.0,
       "dist_to": 275.0,
       "clip_axis": "none",
@@ -96,20 +220,165 @@
     }
   ],
   "animations": [
-    { "id": "anim_idle", "target": "bot", "action": "idle", "start": 0.0, "end": 12.0, "intensity": 1.0 },
-    { "id": "anim_wave", "target": "bot", "action": "wave", "start": 0.1, "end": 2.8, "intensity": 1.1 },
-    { "id": "anim_talk", "target": "bot", "action": "talk", "start": 2.8, "end": 6.5, "intensity": 1.0 },
-    { "id": "anim_point", "target": "bot", "action": "point_right", "start": 3.2, "end": 6.4, "intensity": 1.0 },
-    { "id": "anim_celebrate", "target": "bot", "action": "celebrate", "start": 9.5, "end": 12.0, "intensity": 1.15 },
-    { "id": "anim_core_pop", "target": "core_orb", "action": "pop_in", "start": 3.0, "end": 4.2, "intensity": 1.0 },
-    { "id": "anim_core_hover", "target": "core_orb", "action": "hover", "start": 4.2, "end": 12.0, "intensity": 1.0 },
-    { "id": "anim_ring_in", "target": "core_ring_inner", "action": "spin", "start": 3.0, "end": 12.0, "intensity": 1.4 },
-    { "id": "anim_ring_out", "target": "core_ring_outer", "action": "spin", "start": 3.0, "end": 12.0, "intensity": -0.9 }
+    {
+      "id": "anim_idle",
+      "target": "bot",
+      "action": "idle",
+      "start": 0.0,
+      "end": 12.0,
+      "intensity": 1.0,
+      "pos_from": null,
+      "pos_to": null,
+      "rot_deg_from": null,
+      "rot_deg_to": null,
+      "scale_from": null,
+      "scale_to": null
+    },
+    {
+      "id": "anim_wave",
+      "target": "bot",
+      "action": "wave",
+      "start": 0.1,
+      "end": 2.8,
+      "intensity": 1.1,
+      "pos_from": null,
+      "pos_to": null,
+      "rot_deg_from": null,
+      "rot_deg_to": null,
+      "scale_from": null,
+      "scale_to": null
+    },
+    {
+      "id": "anim_talk",
+      "target": "bot",
+      "action": "talk",
+      "start": 2.8,
+      "end": 6.5,
+      "intensity": 1.0,
+      "pos_from": null,
+      "pos_to": null,
+      "rot_deg_from": null,
+      "rot_deg_to": null,
+      "scale_from": null,
+      "scale_to": null
+    },
+    {
+      "id": "anim_point",
+      "target": "bot",
+      "action": "point_right",
+      "start": 3.2,
+      "end": 6.4,
+      "intensity": 1.0,
+      "pos_from": null,
+      "pos_to": null,
+      "rot_deg_from": null,
+      "rot_deg_to": null,
+      "scale_from": null,
+      "scale_to": null
+    },
+    {
+      "id": "anim_celebrate",
+      "target": "bot",
+      "action": "celebrate",
+      "start": 9.5,
+      "end": 12.0,
+      "intensity": 1.15,
+      "pos_from": null,
+      "pos_to": null,
+      "rot_deg_from": null,
+      "rot_deg_to": null,
+      "scale_from": null,
+      "scale_to": null
+    },
+    {
+      "id": "anim_core_pop",
+      "target": "core_orb",
+      "action": "pop_in",
+      "start": 3.0,
+      "end": 4.2,
+      "intensity": 1.0,
+      "pos_from": null,
+      "pos_to": null,
+      "rot_deg_from": null,
+      "rot_deg_to": null,
+      "scale_from": null,
+      "scale_to": null
+    },
+    {
+      "id": "anim_core_hover",
+      "target": "core_orb",
+      "action": "hover",
+      "start": 4.2,
+      "end": 12.0,
+      "intensity": 1.0,
+      "pos_from": null,
+      "pos_to": null,
+      "rot_deg_from": null,
+      "rot_deg_to": null,
+      "scale_from": null,
+      "scale_to": null
+    },
+    {
+      "id": "anim_ring_in",
+      "target": "core_ring_inner",
+      "action": "spin",
+      "start": 3.0,
+      "end": 12.0,
+      "intensity": 1.4,
+      "pos_from": null,
+      "pos_to": null,
+      "rot_deg_from": null,
+      "rot_deg_to": null,
+      "scale_from": null,
+      "scale_to": null
+    },
+    {
+      "id": "anim_ring_out",
+      "target": "core_ring_outer",
+      "action": "spin",
+      "start": 3.0,
+      "end": 12.0,
+      "intensity": -0.9,
+      "pos_from": null,
+      "pos_to": null,
+      "rot_deg_from": null,
+      "rot_deg_to": null,
+      "scale_from": null,
+      "scale_to": null
+    }
   ],
   "captions": [
-    { "id": "c1", "start": 0.1, "end": 2.9, "text": "THIS ENTIRE 3D VIDEO WAS WRITTEN AS CODE", "style": "hook", "accent": "#38bdf8" },
-    { "id": "c2", "start": 3.1, "end": 6.3, "text": "RIGGED 3D CHARACTERS PLUS WATERTIGHT PROPS", "style": "subtitle", "accent": "#34d399" },
-    { "id": "c3", "start": 6.6, "end": 9.4, "text": "LIVE CUTAWAY SLICES WITH ZERO BLENDER", "style": "subtitle", "accent": "#fbbf24" },
-    { "id": "c4", "start": 9.6, "end": 11.9, "text": "BUILT IN PURE RUST WITH FORMA STUDIO", "style": "subtitle", "accent": "#38bdf8" }
+    {
+      "id": "c1",
+      "start": 0.1,
+      "end": 2.9,
+      "text": "THIS ENTIRE 3D VIDEO WAS WRITTEN AS CODE",
+      "style": "hook",
+      "accent": "#38bdf8"
+    },
+    {
+      "id": "c2",
+      "start": 3.1,
+      "end": 6.3,
+      "text": "RIGGED 3D CHARACTERS PLUS WATERTIGHT PROPS",
+      "style": "subtitle",
+      "accent": "#34d399"
+    },
+    {
+      "id": "c3",
+      "start": 6.6,
+      "end": 9.4,
+      "text": "LIVE CUTAWAY SLICES WITH ZERO BLENDER",
+      "style": "subtitle",
+      "accent": "#fbbf24"
+    },
+    {
+      "id": "c4",
+      "start": 9.6,
+      "end": 11.9,
+      "text": "BUILT IN PURE RUST WITH FORMA STUDIO",
+      "style": "subtitle",
+      "accent": "#38bdf8"
+    }
   ]
 }

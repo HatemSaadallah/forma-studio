@@ -540,6 +540,7 @@
               </div>
               <div class="video-transport-grp">
                 <span id="shortStatus" style="font-family:var(--mono);font-size:11px;color:var(--muted)">Driven by timeline.json</span>
+                <button class="btn sm" id="btnOpenTts" title="Generate AI Voiceover (Arabic, English, etc.)">🎙 Voiceover TTS</button>
                 <button class="btn sm" id="btnEditTimeline">Edit timeline.json</button>
                 <button class="btn sm primary" id="btnShortRecord"><span class="rec-dot"></span> Render Video</button>
               </div>
@@ -667,6 +668,52 @@
     <div class="modal-foot">
       <button class="btn" id="btnCancelSettings">Cancel</button>
       <button class="btn primary" id="btnSaveSettings">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- TTS VOICEOVER MODAL -->
+<div class="modal-backdrop" id="ttsModal">
+  <div class="modal" style="width:500px">
+    <h3>🎙 Generate AI Voiceover (TTS)</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="field">
+        <label>TTS Provider</label>
+        <select id="ttsProvider">
+          <option value="edge">Free Neural (Edge TTS · Arabic/Multi)</option>
+          <option value="openai">OpenAI TTS (/v1/audio/speech)</option>
+          <option value="elevenlabs">ElevenLabs Multilingual v2</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Speech Rate (Edge)</label>
+        <select id="ttsRate">
+          <option value="-10%">-10% (Calm)</option>
+          <option value="+0%" selected>+0% (Normal)</option>
+          <option value="+10%">+10% (Shorts Pace)</option>
+          <option value="+15%">+15% (Energetic)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Voice</label>
+      <select id="ttsVoice"></select>
+    </div>
+    <div class="field" id="ttsKeyWrap" style="display:none">
+      <label>Provider API Key (leave blank to use server env var)</label>
+      <input id="ttsKey" type="password" placeholder="sk-... or xi-..."/>
+    </div>
+    <div class="field">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <label style="margin:0">Voiceover Script (Arabic, English, French, etc.)</label>
+        <button class="btn sm" id="btnTtsFromTl">Load from Timeline Captions</button>
+      </div>
+      <textarea id="ttsText" dir="auto" style="width:100%;min-height:110px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px;font-size:12.5px;line-height:1.5;outline:none" placeholder="اكتب النص العربي هنا أو اكتب نص التعليق الصوتي..."></textarea>
+    </div>
+    <div id="ttsStatus" style="font-family:var(--mono);font-size:11px;color:var(--muted);min-height:16px"></div>
+    <div class="modal-foot">
+      <button class="btn" id="btnCancelTts">Cancel</button>
+      <button class="btn primary" id="btnRunTts">🎙 Generate &amp; Attach Voiceover</button>
     </div>
   </div>
 </div>
@@ -1631,6 +1678,83 @@
     videoState.aspect = e.target.value;
   });
   document.getElementById("btnEditTimeline").addEventListener("click", () => openFileInEditor("timeline.json"));
+
+  // TTS Voiceover Modal Wiring
+  const ttsModal = document.getElementById("ttsModal");
+  let cachedVoices = [];
+  async function populateTtsVoices(prov) {
+    if (!cachedVoices.length) {
+      try {
+        const r = await fetch("/api/tts/voices");
+        const d = await r.json();
+        cachedVoices = d.voices || [];
+      } catch (_) {}
+    }
+    const sel = document.getElementById("ttsVoice");
+    sel.innerHTML = "";
+    const filtered = cachedVoices.filter(v => v.provider === prov);
+    for (const v of filtered) {
+      const opt = document.createElement("option");
+      opt.value = v.id;
+      opt.textContent = `${v.label} (${v.id})`;
+      sel.appendChild(opt);
+    }
+    document.getElementById("ttsKeyWrap").style.display = prov === "edge" ? "none" : "block";
+  }
+  document.getElementById("btnOpenTts").addEventListener("click", async () => {
+    const prov = document.getElementById("ttsProvider").value;
+    await populateTtsVoices(prov);
+    const tl = activeTimeline();
+    if (!document.getElementById("ttsText").value.trim() && tl.captions?.length) {
+      document.getElementById("ttsText").value = tl.captions.map(c => c.text).join(". ");
+    }
+    document.getElementById("ttsStatus").textContent = "";
+    ttsModal.classList.add("open");
+  });
+  document.getElementById("ttsProvider").addEventListener("change", e => populateTtsVoices(e.target.value));
+  document.getElementById("btnTtsFromTl").addEventListener("click", () => {
+    const tl = activeTimeline();
+    document.getElementById("ttsText").value = (tl.captions || []).map(c => c.text).join(". ");
+  });
+  document.getElementById("btnCancelTts").addEventListener("click", () => ttsModal.classList.remove("open"));
+  document.getElementById("btnRunTts").addEventListener("click", async () => {
+    const btn = document.getElementById("btnRunTts");
+    const st = document.getElementById("ttsStatus");
+    const payload = {
+      provider: document.getElementById("ttsProvider").value,
+      voice: document.getElementById("ttsVoice").value,
+      rate: document.getElementById("ttsRate").value,
+      api_key: document.getElementById("ttsKey").value.trim(),
+      text: document.getElementById("ttsText").value.trim(),
+      from_timeline: !document.getElementById("ttsText").value.trim(),
+      attach_timeline: true,
+    };
+    btn.disabled = true;
+    btn.textContent = "Generating audio...";
+    st.textContent = `Synthesizing voiceover via ${payload.provider} (${payload.voice})...`;
+    try {
+      const r = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json();
+      if (!r.ok || d.error) {
+        st.textContent = "ERR: " + (d.error || r.statusText);
+      } else {
+        st.textContent = `Saved ${d.result.path} (${Math.round(d.result.bytes/1024)} KB) and attached to timeline!`;
+        const aud = document.getElementById("vidAudio");
+        aud.dataset.srcPath = "";
+        await fetchState();
+        setTimeout(() => ttsModal.classList.remove("open"), 600);
+      }
+    } catch (e) {
+      st.textContent = "ERR: " + String(e);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "🎙 Generate & Attach Voiceover";
+    }
+  });
 
   function scrubFromPointer(el, clientX) {
     const rect = el.getBoundingClientRect();
