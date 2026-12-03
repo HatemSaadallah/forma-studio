@@ -28,6 +28,22 @@
 
 ---
 
+## Using the Full HyperFrames Studio UI & Agent (`hyperframes/`)
+
+This repository includes the full open-source [**HyperFrames**](https://github.com/heygen-com/hyperframes) monorepo inside [`hyperframes/`](hyperframes/) — complete with its **Studio UI** (`packages/studio`), **Studio Server** (`packages/studio-server`), **Producer / Renderer** (`packages/producer`), **Registry**, and **Agent Skills** (`skills/`) — extended with our custom **[`forma-3d` Skill](hyperframes/skills/forma-3d/SKILL.md)** and a working **Forma 3D × Three.js PBR HyperFrames Composition** ([`hyperframes/examples/forma-3d-short/`](hyperframes/examples/forma-3d-short/index.html)):
+
+```bash
+# Option A — Launch HyperFrames' official Studio UI on the Forma 3D Short composition
+cd hyperframes
+bun install
+bun run studio   # or: npx hyperframes preview ./examples/forma-3d-short
+
+# Option B — Launch Forma Studio's native pure-Rust binary (zero Node/Bun install needed)
+./target/release/forma-studio preview ./demo-arabic-short
+```
+
+---
+
 ## Automated YouTube Shorts & 3D Video Workflows
 
 ### 1. Direct an Animated 3D Character Short Inside Studio (`▶ 3D Video Studio`)
@@ -104,10 +120,13 @@ demo-short/
 
 ---
 
-## Supported 3D Rig & Animation Primitives (`timeline.json`)
+## Supported 3D Rig, Cinematic PBR & Animation Primitives (`timeline.json`)
 
-- **Character Behaviors (`target: "bot"`):** `idle`, `wave`, `talk`, `point_right`, `point_left`, `walk`, `celebrate`, `nod`
+- **Cinematic WebGL2 PBR Engine:** Cook-Torrance GGX PBR, 2048×2048 PCF soft shadows, procedural studio softbox IBL reflections, ACES Filmic tone mapping, animated ocean water ripples, emissive HDR selective bloom, and smooth vertex normals (`| smooth(angle=50)`).
+- **Character Behaviors (`target: "bot"` / `"anchor"`):** `idle`, `wave`, `talk`, `point_right`, `point_left`, `walk`, `celebrate`, `nod`
 - **Prop & Assembly Motions (`target: "<part_name>"`):** `spin`, `hover`, `pop_in` (spring overshoot), `explode_z`, `keyframe` (`pos_from/to`, `rot_deg_from/to`, `scale_from/to`)
+- **HyperFrames-Style Kinetic Overlays (`overlays`):** Spring-animated `stat_card` metrics (`33 كم`, `20%`, `16M → 9M`, `$95+`) and `source_pill` attribution badges timed to exact spoken anchor words.
+- **Exact Word-Level Subtitle Sync (`captions[].words`):** Single-stream `edge-tts` `WordBoundary` millisecond timestamps grouped into crisp 3–4 word Shorts lines (LTR & RTL Arabic) with zero drift.
 - **Camera Shots:** Smoothly interpolated `target → target_end`, `yaw_from/to`, `pitch_from/to`, `dist_from/to`, plus live cutaway slicing (`clip_axis: "x"|"y"|"z"`, `clip_from/to`)
 - **Built-In Verified Registry (`12` watertight components):** Includes `robo_host` (articulated 3D character), `studio_stage` (broadcast pedestal), plus mechanical/product props (`flange_plate`, `beveled_enclosure`, `hex_bolt`, `mounting_boss`, `l_bracket`, `pipe_tee`, `loft_duct`, `ceramic_mug`, `vent_grille`, `control_knob`).
 

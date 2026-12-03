@@ -10,6 +10,7 @@ use std::collections::HashMap;
 #[derive(Debug, Clone, Serialize)]
 pub struct ViewportPart {
     pub name: String,
+    pub mat_name: String,
     pub index: usize,
     pub is_last: bool,
     pub invariants: PartInvariantsDto,
@@ -93,9 +94,15 @@ pub fn serialize_scene_viewport(scene: &Scene) -> ViewportPayload {
             components: inv.components,
             tags,
         };
+        let mat_name = mesh
+            .materials
+            .first()
+            .map(|m| m.name.clone())
+            .unwrap_or_default();
         parts.push(ViewportPart {
             is_last: last_name.as_deref() == Some(name.as_str()),
             name,
+            mat_name,
             index: idx + 1,
             invariants: dto,
             positions,

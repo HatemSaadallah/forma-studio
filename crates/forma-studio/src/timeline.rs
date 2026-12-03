@@ -37,6 +37,9 @@ pub struct TimelineDoc {
     /// Word-highlighted kinetic captions (YouTube Shorts style)
     #[serde(default)]
     pub captions: Vec<CaptionClip>,
+    /// HyperFrames-style kinetic motion graphics overlays (big stat cards, news chyrons, source pills)
+    #[serde(default)]
+    pub overlays: Vec<OverlayClip>,
 }
 
 fn default_title() -> String {
@@ -177,6 +180,14 @@ pub struct PartAnimation {
     pub scale_to: Option<f64>,
 }
 
+/// Exact per-word speech timing (from Edge TTS WordBoundary or Whisper transcript).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CaptionWord {
+    pub text: String,
+    pub start: f64,
+    pub end: f64,
+}
+
 /// Word-highlighted kinetic caption block (YouTube Shorts style).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CaptionClip {
@@ -190,6 +201,34 @@ pub struct CaptionClip {
     /// Accent color for the active spoken word
     #[serde(default = "default_accent")]
     pub accent: String,
+    /// Optional exact word-level timestamps; when non-empty, active word syncs to the millisecond!
+    #[serde(default)]
+    pub words: Vec<CaptionWord>,
+}
+
+/// HyperFrames-inspired kinetic broadcast overlay card (stat counter, lower-third chyron, source attribution).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OverlayClip {
+    pub id: String,
+    /// "stat_card" | "lower_third" | "source_pill"
+    pub kind: String,
+    pub start: f64,
+    pub end: f64,
+    #[serde(default)]
+    pub value: String,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub subtitle: String,
+    #[serde(default = "default_accent")]
+    pub accent: String,
+    /// "top_center" | "top_right" | "top_left" | "mid_top" | "bottom"
+    #[serde(default = "default_overlay_pos")]
+    pub position: String,
+}
+
+fn default_overlay_pos() -> String {
+    "top_center".into()
 }
 
 fn default_caption_style() -> String {
@@ -275,6 +314,7 @@ impl Default for TimelineDoc {
                     text: "AI DESIGNED THIS 3D SCENE IN MILLISECONDS".into(),
                     style: "hook".into(),
                     accent: "#38bdf8".into(),
+                    words: Vec::new(),
                 },
                 CaptionClip {
                     id: "cap_2".into(),
@@ -283,6 +323,7 @@ impl Default for TimelineDoc {
                     text: "SLICE INSIDE TO SEE EVERY WATERTIGHT WALL".into(),
                     style: "subtitle".into(),
                     accent: "#34d399".into(),
+                    words: Vec::new(),
                 },
                 CaptionClip {
                     id: "cap_3".into(),
@@ -291,8 +332,10 @@ impl Default for TimelineDoc {
                     text: "BUILT WITH FORMA 3D VIDEO STUDIO".into(),
                     style: "subtitle".into(),
                     accent: "#fbbf24".into(),
+                    words: Vec::new(),
                 },
             ],
+            overlays: Vec::new(),
         }
     }
 }

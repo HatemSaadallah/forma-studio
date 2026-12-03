@@ -6,7 +6,7 @@
 //! - `elevenlabs` — Pure-Rust HTTPS call to ElevenLabs `/v1/text-to-speech/{voice_id}` (`eleven_multilingual_v2`)
 
 use crate::project::safe_project_path;
-use crate::timeline::{load_timeline, save_timeline};
+use crate::timeline::{load_timeline, save_timeline, CaptionClip, CaptionWord};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::fs;
@@ -44,6 +44,9 @@ pub struct TtsRequest {
     /// Automatically attach generated audio path (and RTL flag if Arabic/Hebrew) to `timeline.json`
     #[serde(default = "default_true")]
     pub attach_timeline: bool,
+    /// When true and word timestamps are returned (Edge TTS), rebuild `timeline.captions` with exact word-level sync!
+    #[serde(default = "default_true")]
+    pub sync_captions: bool,
 }
 
 fn default_tts_provider() -> String {
@@ -71,6 +74,7 @@ impl Default for TtsRequest {
             out_path: default_out(),
             from_timeline: false,
             attach_timeline: true,
+            sync_captions: true,
         }
     }
 }
@@ -83,6 +87,8 @@ pub struct TtsResult {
     pub voice: String,
     pub rtl_detected: bool,
     pub attached_to_timeline: bool,
+    pub duration_sec: f64,
+    pub word_count: usize,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -176,6 +182,7 @@ pub fn generate_tts(root: &Path, req: &TtsRequest) -> Result<TtsResult, String> 
         fs::create_dir_all(parent).map_err(|e| format!("create dir: {e}"))?;
     }
 
+    let mut words: Vec<CaptionWord> = Vec::new();
     let bytes = match provider.as_str() {
         "openai" => {
             let key = if !req.api_key.trim().is_empty() {
@@ -215,7 +222,9 @@ pub fn generate_tts(root: &Path, req: &TtsRequest) -> Result<TtsResult, String> 
             } else {
                 req.rate.trim()
             };
-            synth_edge_tts(&voice, rate, &spoken, &full_out)?
+            let (n, w) = synth_edge_tts_with_words(&voice, rate, &spoken, &full_out)?;
+            words = w;
+            n
         }
         other => {
             return Err(format!(
@@ -224,12 +233,21 @@ pub fn generate_tts(root: &Path, req: &TtsRequest) -> Result<TtsResult, String> 
         }
     };
 
+    let duration_sec = words.last().map(|w| w.end + 0.35).unwrap_or(0.0);
+    let word_count = words.len();
     let rtl = contains_rtl(&spoken);
+
     if req.attach_timeline {
         let mut tl = load_timeline(root);
         tl.audio = Some(rel_out.clone());
         if rtl {
             tl.rtl = true;
+        }
+        if req.sync_captions && !words.is_empty() {
+            tl.captions = group_words_into_captions(&words);
+            if duration_sec > 1.0 {
+                tl.duration = (duration_sec * 100.0).round() / 100.0;
+            }
         }
         let _ = save_timeline(root, &tl);
     }
@@ -241,7 +259,60 @@ pub fn generate_tts(root: &Path, req: &TtsRequest) -> Result<TtsResult, String> 
         voice,
         rtl_detected: rtl,
         attached_to_timeline: req.attach_timeline,
+        duration_sec,
+        word_count,
     })
+}
+
+/// Group exact word timings into crisp 3-4 word YouTube Shorts caption blocks (HyperFrames `captions.md` style),
+/// breaking cleanly on sentence punctuation or pauses >= 180 ms.
+pub fn group_words_into_captions(words: &[CaptionWord]) -> Vec<CaptionClip> {
+    let accents = ["#38bdf8", "#fbbf24", "#34d399", "#f87171", "#a78bfa"];
+    let mut clips = Vec::new();
+    let mut cur: Vec<CaptionWord> = Vec::new();
+
+    let flush = |cur: &mut Vec<CaptionWord>, clips: &mut Vec<CaptionClip>| {
+        if cur.is_empty() {
+            return;
+        }
+        let idx = clips.len();
+        let start = cur.first().unwrap().start;
+        let end = cur.last().unwrap().end;
+        let text = cur
+            .iter()
+            .map(|w| w.text.as_str())
+            .collect::<Vec<_>>()
+            .join(" ");
+        clips.push(CaptionClip {
+            id: format!("cap_{}", idx + 1),
+            start,
+            end,
+            text,
+            style: "subtitle".into(),
+            accent: accents[idx % accents.len()].into(),
+            words: std::mem::take(cur),
+        });
+    };
+
+    for (i, w) in words.iter().enumerate() {
+        if let Some(prev) = cur.last() {
+            let gap = w.start - prev.end;
+            let prev_ends_sent = prev.text.ends_with('.')
+                || prev.text.ends_with('!')
+                || prev.text.ends_with('؟')
+                || prev.text.ends_with('?')
+                || prev.text.ends_with('،')
+                || prev.text.ends_with(',');
+            if cur.len() >= 4 || gap >= 0.18 || prev_ends_sent {
+                flush(&mut cur, &mut clips);
+            }
+        }
+        cur.push(w.clone());
+        if i + 1 == words.len() {
+            flush(&mut cur, &mut clips);
+        }
+    }
+    clips
 }
 
 fn synth_openai_tts(
@@ -317,21 +388,35 @@ fn synth_elevenlabs_tts(
     Ok(buf.len())
 }
 
-fn synth_edge_tts(
+fn synth_edge_tts_with_words(
     voice: &str,
     rate: &str,
     text: &str,
     out_path: &Path,
-) -> Result<usize, String> {
+) -> Result<(usize, Vec<CaptionWord>), String> {
     // Write UTF-8 text to a temp file so Arabic/Unicode never mangles on Windows shell args!
     let tmp_txt = out_path.with_extension("tts_input.txt");
+    let tmp_words = out_path.with_extension("tts_words.json");
     fs::write(&tmp_txt, text).map_err(|e| format!("write temp text: {e}"))?;
 
     let py_code = r#"
-import asyncio, sys, edge_tts
-txt_path, out_path, voice, rate = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+import asyncio, json, sys, edge_tts
+txt_path, out_path, words_path, voice, rate = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
 text = open(txt_path, encoding="utf-8").read()
-asyncio.run(edge_tts.Communicate(text, voice, rate=rate).save(out_path))
+async def run():
+    comm = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
+    words = []
+    with open(out_path, "wb") as f:
+        async for chunk in comm.stream():
+            if chunk["type"] == "audio":
+                f.write(chunk["data"])
+            elif chunk["type"] == "WordBoundary":
+                st = round(chunk["offset"] / 10_000_000.0, 3)
+                en = round((chunk["offset"] + chunk["duration"]) / 10_000_000.0, 3)
+                words.append({"text": chunk["text"], "start": st, "end": en})
+    with open(words_path, "w", encoding="utf-8") as wf:
+        json.dump(words, wf, ensure_ascii=False)
+asyncio.run(run())
 "#;
 
     let mut last_err = String::new();
@@ -349,6 +434,7 @@ asyncio.run(edge_tts.Communicate(text, voice, rate=rate).save(out_path))
                 py_code,
                 &tmp_txt.to_string_lossy(),
                 &out_path.to_string_lossy(),
+                &tmp_words.to_string_lossy(),
                 voice,
                 rate,
             ])
@@ -366,7 +452,12 @@ asyncio.run(edge_tts.Communicate(text, voice, rate=rate).save(out_path))
             }
         }
     }
+    let words: Vec<CaptionWord> = fs::read_to_string(&tmp_words)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default();
     let _ = fs::remove_file(&tmp_txt);
+    let _ = fs::remove_file(&tmp_words);
 
     if !ok {
         return Err(format!(
@@ -378,5 +469,5 @@ asyncio.run(edge_tts.Communicate(text, voice, rate=rate).save(out_path))
     if meta.len() < 128 {
         return Err("Edge TTS produced empty audio".into());
     }
-    Ok(meta.len() as usize)
+    Ok((meta.len() as usize, words))
 }

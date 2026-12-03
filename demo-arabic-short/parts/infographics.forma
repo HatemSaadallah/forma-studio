@@ -1,30 +1,35 @@
-# Floating 3D Energy & Market Infographics above the Strait of Hormuz diorama
+# Smooth-Shaded 3D Energy & Market Infographics hovering above the Strait diorama
 
-# Ribbed golden Oil Barrel + rotating crimson alert halo hovering over the strait
-_drum = cyl(7.5, 18.0, segs=24, z0=52.0)
-_rib_a = torus(7.6, 0.9) | move(0, 0, 57.5)
-_rib_b = torus(7.6, 0.9) | move(0, 0, 64.5)
+# Ribbed metallic golden Oil Barrel
+_drum = cyl(7.6, 18.0, segs=32, z0=52.0)
+_rib_a = torus(7.7, 0.9) | move(0, 0, 57.5)
+_rib_b = torus(7.7, 0.9) | move(0, 0, 64.5)
 oil_barrel = _drum
   | add(_rib_a)
   | add(_rib_b)
   | move({{map_x}}, 2.0, 0.0)
-  | mat("oil_gold", color=(0.94, 0.66, 0.18), metallic=0.84, roughness=0.24)
+  | smooth(angle=55)
+  | mat("oil_brushed_gold", color=(0.95, 0.68, 0.18), metallic=0.88, roughness=0.20)
 
-alert_ring = torus(14.5, 1.4)
+# Glowing crimson holographic radar alert halo
+alert_ring = torus(15.2, 1.35)
   | rot(68, 20, 0)
   | move({{map_x}}, 2.0, 61.0)
-  | mat("alert_crimson", color=(0.96, 0.26, 0.26), metallic=0.35, roughness=0.22)
+  | smooth(angle=60)
+  | mat("alert_crimson_glow", color=(0.98, 0.24, 0.24), metallic=0.22, roughness=0.14)
 
-# 3D Data Bar Chart rising at the rear rim of the podium:
-# 16M bpd (emerald) -> 9M bpd dip (crimson) -> $95+ Brent spike (gold)
-bar_16m = box(8.5, 8.5, 28.0, at=({{map_x}} - 16.0, 30.0, 0.0), z0=26.5)
-  | bevel(vertical, 1.5, segs=2)
-  | mat("data_emerald", color=(0.20, 0.82, 0.58), metallic=0.45, roughness=0.26)
+# 3D Market Data Bar Chart (16M emerald -> 9M crimson drop -> $95+ Brent gold spike)
+bar_16m = box(8.8, 8.8, 28.0, at=({{map_x}} - 16.0, 31.0, 0.0), z0=26.5)
+  | bevel(vertical, 1.8, segs=3)
+  | smooth(angle=45)
+  | mat("data_emerald_glow", color=(0.18, 0.86, 0.60), metallic=0.45, roughness=0.20)
 
-bar_9m = box(8.5, 8.5, 16.0, at=({{map_x}}, 30.0, 0.0), z0=26.5)
-  | bevel(vertical, 1.5, segs=2)
-  | mat("data_crimson", color=(0.94, 0.28, 0.30), metallic=0.45, roughness=0.26)
+bar_9m = box(8.8, 8.8, 16.0, at=({{map_x}}, 31.0, 0.0), z0=26.5)
+  | bevel(vertical, 1.8, segs=3)
+  | smooth(angle=45)
+  | mat("data_crimson_glow", color=(0.96, 0.26, 0.28), metallic=0.45, roughness=0.20)
 
-bar_brent = box(8.5, 8.5, {{bar_h}}, at=({{map_x}} + 16.0, 30.0, 0.0), z0=26.5)
-  | bevel(vertical, 1.5, segs=2)
-  | mat("data_gold", color=(0.98, 0.76, 0.22), metallic=0.72, roughness=0.22)
+bar_brent = box(8.8, 8.8, {{bar_h}}, at=({{map_x}} + 16.0, 31.0, 0.0), z0=26.5)
+  | bevel(vertical, 1.8, segs=3)
+  | smooth(angle=45)
+  | mat("data_gold_glow", color=(0.99, 0.78, 0.22), metallic=0.78, roughness=0.18)

@@ -1,14 +1,18 @@
-# Broadcast 3D News Studio Stage & Holographic Pedestal
-studio_floor = cyl(112.0, 10.0, segs=48, z0=-10.0)
-  | add(cyl(96.0, 3.0, segs=48, z0=-1.5))
-  | mat("studio_obsidian", color=(0.09, 0.12, 0.19), metallic=0.72, roughness=0.32)
+# Smooth-Shaded Broadcast 3D News Studio Stage & Holographic Pedestal
+studio_floor = cyl(114.0, 10.0, segs=56, z0=-10.0)
+  | add(cyl(96.0, 3.0, segs=56, z0=-1.5))
+  | smooth(angle=45)
+  | mat("studio_obsidian", color=(0.08, 0.11, 0.18), metallic=0.78, roughness=0.26)
 
-studio_ring = pipe(102.0, 96.5, 2.5) | align_z0(-0.5)
-  | mat("broadcast_cyan", color=(0.18, 0.78, 0.98), metallic=0.15, roughness=0.14)
+studio_ring = pipe(102.5, 96.8, 2.6) | align_z0(-0.5)
+  | smooth(angle=50)
+  | mat("broadcast_cyan_glow", color=(0.18, 0.82, 1.0), metallic=0.12, roughness=0.12)
 
-news_podium = cyl(48.0, 22.0, segs=40, at=({{map_x}}, -2.0, 0.0), z0=0.0)
-  | add(cyl(52.0, 4.0, segs=40, at=({{map_x}}, -2.0, 0.0), z0=20.0))
-  | mat("podium_slate", color=(0.14, 0.18, 0.27), metallic=0.76, roughness=0.28)
+news_podium = cyl(48.0, 22.0, segs=48, at=({{map_x}}, -2.0, 0.0), z0=0.0)
+  | add(cyl(52.5, 4.0, segs=48, at=({{map_x}}, -2.0, 0.0), z0=20.0))
+  | smooth(angle=45)
+  | mat("podium_slate", color=(0.13, 0.17, 0.26), metallic=0.80, roughness=0.24)
 
-podium_ring = pipe(53.5, 50.5, 2.8) | align_z0(22.2) | move({{map_x}}, -2.0, 0.0)
-  | mat("broadcast_gold", color=(0.94, 0.72, 0.24), metallic=0.88, roughness=0.22)
+podium_ring = pipe(54.0, 50.8, 2.8) | align_z0(22.2) | move({{map_x}}, -2.0, 0.0)
+  | smooth(angle=50)
+  | mat("broadcast_gold", color=(0.95, 0.72, 0.24), metallic=0.90, roughness=0.18)

@@ -753,9 +753,9 @@
     }
   }
 
-  // ---------------- WebGL2 CAD Viewport ----------------
+  // ---------------- WebGL2 Cinematic PBR Viewport ----------------
   const canvas = document.getElementById("glCanvas");
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: false });
+  const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, preserveDrawingBuffer: false });
 
   const cam = {
     target: [0, 0, 15],
@@ -774,10 +774,19 @@
     initialized: false,
   };
 
-  let glProgMesh = null, glProgLine = null, glProgPick = null;
+  let glProgMesh = null, glProgLine = null, glProgPick = null, glProgShadow = null;
+  let shadowFbo = null, shadowTex = null;
+  const SHADOW_SIZE = 2048;
   let pickFbo = null, pickTex = null, pickRb = null, pickW = 1, pickH = 1;
   let gpuParts = [];
   let gridBuf = null, gridCount = 0;
+
+  function classifyMatFlags(matName, partName) {
+    const s = ((matName || "") + " " + (partName || "")).toLowerCase();
+    if (s.includes("ocean") || s.includes("water") || s.includes("sea")) return 2;
+    if (s.includes("glow") || s.includes("visor") || s.includes("cyan") || s.includes("alert") || s.includes("beacon") || s.includes("broadcast_cyan") || s.includes("neon")) return 1;
+    return 0;
+  }
 
   function initWebGL() {
     if (!gl) return;
@@ -789,69 +798,186 @@
       in vec2 aPbr;
       uniform mat4 uMVP;
       uniform mat4 uModel;
+      uniform mat4 uLightVP;
       out vec3 vPos;
       out vec3 vNorm;
       out vec3 vCol;
       out vec2 vPbr;
+      out vec4 vLightSpacePos;
       void main() {
         vec4 wp = uModel * vec4(aPos, 1.0);
         vPos = wp.xyz;
         vNorm = normalize(mat3(uModel) * aNorm);
         vCol = aCol;
         vPbr = aPbr;
+        vLightSpacePos = uLightVP * wp;
         gl_Position = uMVP * wp;
       }`;
+
     const fsMesh = `#version 300 es
       precision highp float;
       in vec3 vPos;
       in vec3 vNorm;
       in vec3 vCol;
       in vec2 vPbr;
+      in vec4 vLightSpacePos;
       uniform vec3 uCamPos;
       uniform float uSelected;
       uniform float uAlpha;
       uniform int uClipAxis;
       uniform float uClipVal;
+      uniform int uMatFlags;
+      uniform float uTime;
+      uniform sampler2D uShadowMap;
+      uniform float uUseShadow;
       out vec4 fragColor;
+
+      const float PI = 3.14159265359;
+
+      // Procedural Studio HDRI Softbox Environment (for glossy metallic/ocean reflections)
+      vec3 sampleStudioEnv(vec3 R, float rough) {
+        float up = clamp(R.z * 0.5 + 0.5, 0.0, 1.0);
+        vec3 floorCol = vec3(0.03, 0.045, 0.08);
+        vec3 horizCol = vec3(0.11, 0.19, 0.34);
+        vec3 skyCol   = vec3(0.24, 0.33, 0.52);
+        vec3 env = mix(floorCol, horizCol, smoothstep(0.0, 0.52, up));
+        env = mix(env, skyCol, smoothstep(0.50, 1.0, up));
+        // Overhead warm studio softbox panel
+        float sb1 = smoothstep(0.72 - rough * 0.35, 0.96, dot(R, normalize(vec3(0.45, -0.55, 0.72))));
+        // Cool cyan studio rim strip
+        float sb2 = smoothstep(0.68 - rough * 0.35, 0.94, dot(R, normalize(vec3(-0.75, 0.45, 0.42))));
+        env += vec3(1.55, 1.44, 1.28) * sb1 * (1.0 - rough * 0.65);
+        env += vec3(0.42, 0.85, 1.35) * sb2 * (1.0 - rough * 0.60);
+        return env;
+      }
+
+      // Cook-Torrance GGX PBR Terms
+      float D_GGX(float NdotH, float a) {
+        float a2 = a * a;
+        float d = (NdotH * NdotH) * (a2 - 1.0) + 1.0;
+        return a2 / (PI * d * d + 1e-6);
+      }
+      float G_Schlick(float NdotV, float k) {
+        return NdotV / (NdotV * (1.0 - k) + k + 1e-6);
+      }
+      vec3 F_Schlick(float cosT, vec3 F0) {
+        return F0 + (1.0 - F0) * pow(clamp(1.0 - cosT, 0.0, 1.0), 5.0);
+      }
+
+      vec3 pbrLight(vec3 N, vec3 V, vec3 L, vec3 lightCol, vec3 albedo, float met, float rough, vec3 F0) {
+        float NdotL = max(dot(N, L), 0.0);
+        if (NdotL <= 0.0) return vec3(0.0);
+        vec3 H = normalize(V + L);
+        float NdotV = max(dot(N, V), 0.001);
+        float NdotH = max(dot(N, H), 0.0);
+        float HdotV = max(dot(H, V), 0.0);
+        float a = rough * rough;
+        float D = D_GGX(NdotH, a);
+        float k = (rough + 1.0) * (rough + 1.0) / 8.0;
+        float G = G_Schlick(NdotV, k) * G_Schlick(NdotL, k);
+        vec3 F = F_Schlick(HdotV, F0);
+        vec3 spec = (D * G * F) / (4.0 * NdotV * NdotL + 1e-5);
+        vec3 kD = (vec3(1.0) - F) * (1.0 - met);
+        return (kD * albedo / PI + spec) * lightCol * NdotL;
+      }
+
+      float calcShadow(vec4 lsPos, float NdotL) {
+        if (uUseShadow < 0.5) return 1.0;
+        vec3 proj = lsPos.xyz / lsPos.w;
+        proj = proj * 0.5 + 0.5;
+        if (proj.z > 1.0 || proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0) return 1.0;
+        float bias = max(0.0032 * (1.0 - NdotL), 0.0008);
+        float texel = 1.0 / 2048.0;
+        float lit = 0.0;
+        for (int x = -1; x <= 1; x++) {
+          for (int y = -1; y <= 1; y++) {
+            float d = texture(uShadowMap, proj.xy + vec2(float(x), float(y)) * texel * 1.6).r;
+            lit += (proj.z - bias <= d) ? 1.0 : 0.24;
+          }
+        }
+        return lit / 9.0;
+      }
+
+      vec3 acesFilm(vec3 x) {
+        return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+      }
+
       void main() {
         if (uClipAxis == 1 && vPos.x > uClipVal) discard;
         if (uClipAxis == 2 && vPos.y > uClipVal) discard;
         if (uClipAxis == 3 && vPos.z > uClipVal) discard;
+
         vec3 N = normalize(vNorm);
         if (!gl_FrontFacing) N = -N;
-        vec3 V = normalize(uCamPos - vPos);
-        vec3 L1 = normalize(vec3(0.55, -0.65, 0.85));
-        vec3 L2 = normalize(vec3(-0.70, 0.55, 0.35));
-        vec3 L3 = normalize(vec3(0.0, 0.85, -0.35));
 
-        float met = clamp(vPbr.x, 0.0, 1.0);
-        float rough = clamp(vPbr.y, 0.08, 1.0);
-        float shin = mix(96.0, 10.0, rough);
-
-        // Hemisphere ambient
-        float hemi = 0.5 * N.z + 0.5;
-        vec3 amb = mix(vec3(0.14, 0.17, 0.24), vec3(0.36, 0.42, 0.52), hemi);
-
-        float d1 = max(dot(N, L1), 0.0);
-        float d2 = max(dot(N, L2), 0.0);
-        float d3 = max(dot(N, L3), 0.0);
-
-        vec3 H1 = normalize(L1 + V);
-        vec3 H2 = normalize(L2 + V);
-        float s1 = pow(max(dot(N, H1), 0.0), shin) * mix(0.25, 0.95, met);
-        float s2 = pow(max(dot(N, H2), 0.0), shin * 0.6) * 0.25;
-        float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.28;
-
-        vec3 base = vCol;
-        vec3 diff = base * (amb + vec3(0.86, 0.85, 0.82) * d1 * 0.82 + vec3(0.55, 0.68, 0.88) * d2 * 0.38 + vec3(0.45, 0.52, 0.65) * d3 * 0.18);
-        vec3 specCol = mix(vec3(1.0), base, met * 0.75);
-        vec3 col = diff + specCol * (s1 + s2) + vec3(0.35, 0.65, 0.95) * fres;
-        if (uSelected > 0.5) {
-          col = mix(col, vec3(0.22, 0.78, 0.98), 0.22 + fres * 0.8);
+        // Animated ocean wave micro-normal ripples for water materials
+        if (uMatFlags == 2 && abs(N.z) > 0.7) {
+          float w1 = sin(vPos.x * 0.24 + uTime * 2.4) * cos(vPos.y * 0.20 - uTime * 1.9);
+          float w2 = sin((vPos.x * 0.42 - vPos.y * 0.36) + uTime * 3.1);
+          N = normalize(N + vec3(w1 * 0.055 + w2 * 0.03, w2 * 0.045 - w1 * 0.03, 0.0));
         }
-        col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 1.12));
+
+        vec3 V = normalize(uCamPos - vPos);
+        vec3 albedo = pow(max(vCol, vec3(0.001)), vec3(2.2)); // sRGB -> linear
+        float met = clamp(vPbr.x, 0.0, 1.0);
+        float rough = clamp(vPbr.y, 0.06, 0.98);
+        if (uMatFlags == 2) { met = 0.18; rough = 0.12; }
+        vec3 F0 = mix(vec3(0.04), albedo, met);
+
+        vec3 Lkey  = normalize(vec3(0.50, -0.64, 0.86));
+        vec3 Lfill = normalize(vec3(-0.72, 0.48, 0.42));
+        vec3 Lrim  = normalize(vec3(-0.15, 0.88, 0.38));
+
+        float shadow = calcShadow(vLightSpacePos, max(dot(N, Lkey), 0.0));
+
+        vec3 Lo = vec3(0.0);
+        Lo += pbrLight(N, V, Lkey,  vec3(3.15, 3.00, 2.75), albedo, met, rough, F0) * shadow;
+        Lo += pbrLight(N, V, Lfill, vec3(0.85, 1.25, 1.85), albedo, met, rough, F0);
+        Lo += pbrLight(N, V, Lrim,  vec3(0.65, 1.15, 1.65), albedo, met, rough, F0);
+
+        // Studio IBL environment reflection + subtle ground contact AO
+        vec3 R = reflect(-V, N);
+        vec3 envSpec = sampleStudioEnv(R, rough);
+        vec3 envDiff = sampleStudioEnv(N, 0.9);
+        vec3 F_env = F_Schlick(max(dot(N, V), 0.0), F0);
+        float ao = mix(0.62, 1.0, smoothstep(-2.0, 18.0, vPos.z));
+        vec3 ambient = ((1.0 - F_env) * (1.0 - met) * albedo * envDiff * 0.85 + F_env * envSpec * (1.0 - rough * 0.65) * 1.15) * ao;
+
+        vec3 col = ambient + Lo;
+
+        // Subtle holographic glow for emissive parts (visors, rings, beacons, alert halos)
+        if (uMatFlags == 1) {
+          float pulse = 0.92 + 0.14 * sin(uTime * 3.8);
+          col += albedo * 1.65 * pulse;
+        }
+
+        // Subtle ocean shimmer
+        if (uMatFlags == 2) {
+          float fresW = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+          col += vec3(0.06, 0.28, 0.46) * fresW * 0.9;
+        }
+
+        if (uSelected > 0.5) {
+          float fresSel = pow(1.0 - max(dot(N, V), 0.0), 2.5);
+          col = mix(col, vec3(0.25, 0.85, 1.2), 0.24 + fresSel * 0.6);
+        }
+
+        col = acesFilm(col * 1.08);
+        col = pow(col, vec3(1.0 / 2.2));
         fragColor = vec4(col, uAlpha);
       }`;
+
+    const vsShadow = `#version 300 es
+      precision highp float;
+      in vec3 aPos;
+      uniform mat4 uLightVP;
+      uniform mat4 uModel;
+      void main() {
+        gl_Position = uLightVP * uModel * vec4(aPos, 1.0);
+      }`;
+    const fsShadow = `#version 300 es
+      precision highp float;
+      void main() {}`;
 
     const vsLine = `#version 300 es
       precision highp float;
@@ -909,6 +1035,23 @@
     glProgMesh = createProgram(vsMesh, fsMesh);
     glProgLine = createProgram(vsLine, fsLine);
     glProgPick = createProgram(vsPick, fsPick);
+    glProgShadow = createProgram(vsShadow, fsShadow);
+
+    // 2048x2048 depth shadow map FBO for crisp soft shadows
+    shadowTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    shadowFbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+    gl.drawBuffers([gl.NONE]);
+    gl.readBuffer(gl.NONE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
     buildGrid(120, 10);
   }
 
@@ -999,6 +1142,7 @@
       };
       gpuParts.push({
         name: part.name,
+        matFlags: classifyMatFlags(part.mat_name, part.name),
         index: part.index,
         triVerts: (part.positions || []).length / 3,
         edgeVerts: (part.edges || []).length / 3,
@@ -1041,6 +1185,14 @@
       }
     }
     return o;
+  }
+  function mat4Ortho(l, r, b, t, n, f) {
+    return new Float32Array([
+      2/(r-l), 0, 0, 0,
+      0, 2/(t-b), 0, 0,
+      0, 0, -2/(f-n), 0,
+      -(r+l)/(r-l), -(t+b)/(t-b), -(f+n)/(f-n), 1,
+    ]);
   }
   function mat4Perspective(fov, aspect, near, far) {
     const f = 1.0 / Math.tan(fov * 0.5);
@@ -1282,11 +1434,6 @@
 
   function renderWebGLToCurrentCanvas(opts = null) {
     if (!gl) return;
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(0.039, 0.055, 0.094, 1.0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
-
     const saved = { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, target: [...cam.target], ca: cam.clipAxis, cn: cam.clipNorm };
     if (opts) {
       if (opts.yaw !== undefined) cam.yaw = opts.yaw;
@@ -1298,16 +1445,62 @@
     }
 
     const partMats = opts?.partMats || null;
+    const tSec = opts?.timeSec ?? (performance.now() * 0.001);
+    const isVideo = Boolean(opts);
+
+    // Compute tight light view-projection matrix for crisp 2048x2048 PCF soft shadows
+    const cx = 0.5 * (cam.bboxMin[0] + cam.bboxMax[0]);
+    const cy = 0.5 * (cam.bboxMin[1] + cam.bboxMax[1]);
+    const cz = 0.5 * (cam.bboxMin[2] + cam.bboxMax[2]);
+    const sr = Math.max(cam.radius * 1.45, 30.0);
+    const lDir = [0.50, -0.64, 0.86];
+    const lLen = Math.hypot(lDir[0], lDir[1], lDir[2]);
+    const lightEye = [cx + (lDir[0]/lLen)*sr*2.2, cy + (lDir[1]/lLen)*sr*2.2, cz + (lDir[2]/lLen)*sr*2.2];
+    const lightProj = mat4Ortho(-sr, sr, -sr, sr, 1.0, sr * 5.0);
+    const lightView = mat4LookAt(lightEye, [cx, cy, cz], [0, 0, 1]);
+    const lightVP = mat4Mul(lightProj, lightView);
+
+    // Pass 1: Shadow Depth Map
+    if (shadowFbo && glProgShadow) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo);
+      gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+      gl.useProgram(glProgShadow);
+      gl.uniformMatrix4fv(gl.getUniformLocation(glProgShadow, "uLightVP"), false, lightVP);
+      const sModelLoc = gl.getUniformLocation(glProgShadow, "uModel");
+      const spL = gl.getAttribLocation(glProgShadow, "aPos");
+      for (const gp of gpuParts) {
+        if (state.hiddenParts.has(gp.name) || gp.triVerts === 0) continue;
+        const mat = (partMats && partMats.get(gp.name)) || MAT4_ID;
+        gl.uniformMatrix4fv(sModelLoc, false, mat);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gp.pos);
+        gl.enableVertexAttribArray(spL);
+        gl.vertexAttribPointer(spL, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, gp.triVerts);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    // Pass 2: Main Cinematic PBR Beauty Pass
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    if (isVideo) gl.clearColor(0.0, 0.0, 0.0, 0.0);
+    else gl.clearColor(0.039, 0.055, 0.094, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+
     const eye = getCameraEye();
     const aspect = canvas.width / Math.max(1, canvas.height);
     const near = Math.max(cam.dist * 0.005, 0.01);
     const far = Math.max(cam.dist * 30.0, 2000.0);
-    const proj = mat4Perspective(42 * Math.PI / 180, aspect, near, far);
+    const fov = isVideo ? (38 * Math.PI / 180) : (42 * Math.PI / 180);
+    const proj = mat4Perspective(fov, aspect, near, far);
     const view = mat4LookAt(eye, cam.target, [0, 0, 1]);
     const mvp = mat4Mul(proj, view);
     const [clipAxis, clipVal] = getClipUniforms();
 
-    if (cam.showGrid && gridBuf && !(opts && opts.hideGrid)) {
+    if (cam.showGrid && gridBuf && !isVideo) {
       gl.useProgram(glProgLine);
       gl.uniformMatrix4fv(gl.getUniformLocation(glProgLine, "uMVP"), false, mvp);
       gl.uniformMatrix4fv(gl.getUniformLocation(glProgLine, "uModel"), false, MAT4_ID);
@@ -1322,7 +1515,7 @@
       gl.disableVertexAttribArray(cLoc);
     }
 
-    if (cam.xray && !opts) {
+    if (cam.xray && !isVideo) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
@@ -1333,12 +1526,19 @@
 
     gl.useProgram(glProgMesh);
     gl.uniformMatrix4fv(gl.getUniformLocation(glProgMesh, "uMVP"), false, mvp);
+    gl.uniformMatrix4fv(gl.getUniformLocation(glProgMesh, "uLightVP"), false, lightVP);
     gl.uniform3fv(gl.getUniformLocation(glProgMesh, "uCamPos"), eye);
     gl.uniform1i(gl.getUniformLocation(glProgMesh, "uClipAxis"), clipAxis);
     gl.uniform1f(gl.getUniformLocation(glProgMesh, "uClipVal"), clipVal);
-    gl.uniform1f(gl.getUniformLocation(glProgMesh, "uAlpha"), (cam.xray && !opts) ? 0.36 : 1.0);
-    const uModelLoc = gl.getUniformLocation(glProgMesh, "uModel");
+    gl.uniform1f(gl.getUniformLocation(glProgMesh, "uAlpha"), (cam.xray && !isVideo) ? 0.36 : 1.0);
+    gl.uniform1f(gl.getUniformLocation(glProgMesh, "uTime"), tSec);
+    gl.uniform1f(gl.getUniformLocation(glProgMesh, "uUseShadow"), shadowTex ? 1.0 : 0.0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+    gl.uniform1i(gl.getUniformLocation(glProgMesh, "uShadowMap"), 0);
 
+    const uModelLoc = gl.getUniformLocation(glProgMesh, "uModel");
+    const uMatFlagsLoc = gl.getUniformLocation(glProgMesh, "uMatFlags");
     const pL = gl.getAttribLocation(glProgMesh, "aPos");
     const nL = gl.getAttribLocation(glProgMesh, "aNorm");
     const cL = gl.getAttribLocation(glProgMesh, "aCol");
@@ -1347,7 +1547,8 @@
       if (state.hiddenParts.has(gp.name) || gp.triVerts === 0) continue;
       const mat = (partMats && partMats.get(gp.name)) || MAT4_ID;
       gl.uniformMatrix4fv(uModelLoc, false, mat);
-      gl.uniform1f(gl.getUniformLocation(glProgMesh, "uSelected"), (!opts && state.selectedPart === gp.name) ? 1.0 : 0.0);
+      gl.uniform1i(uMatFlagsLoc, gp.matFlags || 0);
+      gl.uniform1f(gl.getUniformLocation(glProgMesh, "uSelected"), (!isVideo && state.selectedPart === gp.name) ? 1.0 : 0.0);
       gl.bindBuffer(gl.ARRAY_BUFFER, gp.pos); gl.enableVertexAttribArray(pL); gl.vertexAttribPointer(pL, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, gp.norm); gl.enableVertexAttribArray(nL); gl.vertexAttribPointer(nL, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, gp.col); gl.enableVertexAttribArray(cL); gl.vertexAttribPointer(cL, 3, gl.FLOAT, false, 0, 0);
@@ -1357,7 +1558,8 @@
     gl.depthMask(true);
     gl.disable(gl.BLEND);
 
-    if (cam.showEdges) {
+    // Crisp CAD edges in interactive CAD Viewport ONLY (hidden in cinematic Video mode for smooth look!)
+    if (cam.showEdges && !isVideo) {
       gl.useProgram(glProgLine);
       gl.uniformMatrix4fv(gl.getUniformLocation(glProgLine, "uMVP"), false, mvp);
       gl.uniform1i(gl.getUniformLocation(glProgLine, "uClipAxis"), clipAxis);
@@ -1370,9 +1572,9 @@
         if (state.hiddenParts.has(gp.name) || !gp.edge || gp.edgeVerts === 0) continue;
         const mat = (partMats && partMats.get(gp.name)) || MAT4_ID;
         gl.uniformMatrix4fv(lModelLoc, false, mat);
-        const isSel = !opts && state.selectedPart === gp.name;
+        const isSel = state.selectedPart === gp.name;
         if (isSel) gl.uniform4f(gl.getUniformLocation(glProgLine, "uOverrideCol"), 0.22, 0.75, 0.98, 0.95);
-        else gl.uniform4f(gl.getUniformLocation(glProgLine, "uOverrideCol"), 0.06, 0.09, 0.14, 0.65);
+        else gl.uniform4f(gl.getUniformLocation(glProgLine, "uOverrideCol"), 0.06, 0.09, 0.14, 0.45);
         gl.bindBuffer(gl.ARRAY_BUFFER, gp.edge);
         gl.enableVertexAttribArray(lpL);
         gl.vertexAttribPointer(lpL, 3, gl.FLOAT, false, 0, 0);
@@ -1526,54 +1728,180 @@
 
     // Evaluate hierarchical 3D character + prop rig at time `t`
     camOpts.partMats = evaluateRigAt(tl, t);
+    camOpts.timeSec = t;
 
-    // Render 3D scene offscreen at matching canvas size
-    const glW = W, glH = asp === "9:16" ? 960 : H;
+    // Render transparent cinematic PBR 3D scene offscreen
+    const glW = W, glH = asp === "9:16" ? 1040 : H;
     if (canvas.width !== glW || canvas.height !== glH) { canvas.width = glW; canvas.height = glH; }
     renderWebGLToCurrentCanvas(camOpts);
 
-    // Composite video frame (backdrop + 3D render + badge + kinetic word-pop captions + telemetry)
+    // Cinematic broadcast studio backdrop (deep obsidian + volumetric spotlight + subtle parallax grid glow)
     const bg = tl.background || {};
     const grad = shortsCtx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, bg.top_color || "#0c1428");
-    grad.addColorStop(1, bg.bottom_color || "#060912");
+    grad.addColorStop(0, bg.top_color || "#0a142a");
+    grad.addColorStop(0.55, "#070e1d");
+    grad.addColorStop(1, bg.bottom_color || "#04070f");
     shortsCtx.fillStyle = grad;
     shortsCtx.fillRect(0, 0, W, H);
 
-    const yOff = asp === "9:16" ? 160 : 0;
+    // Volumetric cyan/amber studio spotlight halo behind 3D subject
+    const spot = shortsCtx.createRadialGradient(W * 0.5, H * 0.48, 30, W * 0.5, H * 0.48, W * 0.78);
+    spot.addColorStop(0, "rgba(38, 132, 210, 0.24)");
+    spot.addColorStop(0.55, "rgba(18, 52, 108, 0.10)");
+    spot.addColorStop(1, "rgba(4, 7, 15, 0)");
+    shortsCtx.fillStyle = spot;
+    shortsCtx.fillRect(0, 0, W, H);
+
+    // Subtle deterministic background radar/studio rings (HyperFrames seeded visual polish)
+    shortsCtx.save();
+    shortsCtx.strokeStyle = "rgba(56, 189, 248, 0.065)";
+    shortsCtx.lineWidth = 1.5;
+    for (let r = 160; r <= 420; r += 85) {
+      shortsCtx.beginPath();
+      shortsCtx.arc(W * 0.5, H * 0.48, r + Math.sin(t * 0.8 + r) * 4, 0, Math.PI * 2);
+      shortsCtx.stroke();
+    }
+    shortsCtx.restore();
+
+    const yOff = asp === "9:16" ? 125 : 0;
+
+    // Subtle additive bloom pass on the 3D render + crisp main 3D beauty layer
+    shortsCtx.save();
+    shortsCtx.globalCompositeOperation = "screen";
+    shortsCtx.globalAlpha = 0.24;
+    shortsCtx.filter = "blur(14px) brightness(1.25)";
+    shortsCtx.drawImage(canvas, 0, yOff, glW, glH);
+    shortsCtx.restore();
     shortsCtx.drawImage(canvas, 0, yOff, glW, glH);
 
-    // Subtle top vignette & studio badge
-    const topH = asp === "9:16" ? 240 : 120;
+    // Top & bottom subtle cinematic vignette
+    const topH = asp === "9:16" ? 200 : 110;
     const topG = shortsCtx.createLinearGradient(0, 0, 0, topH);
-    topG.addColorStop(0, "rgba(6,9,17,0.92)");
-    topG.addColorStop(1, "rgba(6,9,17,0)");
+    topG.addColorStop(0, "rgba(4,7,15,0.88)");
+    topG.addColorStop(1, "rgba(4,7,15,0)");
     shortsCtx.fillStyle = topG;
     shortsCtx.fillRect(0, 0, W, topH);
 
-    shortsCtx.textAlign = "center";
+    const botG = shortsCtx.createLinearGradient(0, H - 280, 0, H);
+    botG.addColorStop(0, "rgba(4,7,15,0)");
+    botG.addColorStop(1, "rgba(4,7,15,0.92)");
+    shortsCtx.fillStyle = botG;
+    shortsCtx.fillRect(0, H - 280, W, 280);
+
+    // Top broadcast badge pill (with live crimson dot!)
+    const hasArabic = (str) => /[\u0600-\u06FF]/.test(str || "");
     if (bg.badge) {
-      shortsCtx.font = "700 20px ui-monospace, Menlo, monospace";
-      shortsCtx.fillStyle = "#38bdf8";
-      shortsCtx.fillText(bg.badge.toUpperCase(), W / 2, asp === "9:16" ? 90 : 48);
+      const badgeRtl = Boolean(tl.rtl || hasArabic(bg.badge));
+      shortsCtx.save();
+      shortsCtx.font = badgeRtl
+        ? `700 20px "Segoe UI", "Tahoma", sans-serif`
+        : `700 18px ui-monospace, Menlo, monospace`;
+      const bw = shortsCtx.measureText(bg.badge).width + 58;
+      const by = asp === "9:16" ? 68 : 30;
+      shortsCtx.fillStyle = "rgba(10, 18, 34, 0.84)";
+      shortsCtx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+      shortsCtx.lineWidth = 1.6;
+      shortsCtx.beginPath();
+      shortsCtx.roundRect((W - bw) / 2, by, bw, 38, 19);
+      shortsCtx.fill();
+      shortsCtx.stroke();
+      // Pulsing live broadcast dot
+      shortsCtx.fillStyle = `rgba(248, 113, 113, ${0.65 + 0.35 * Math.sin(t * 5.0)})`;
+      shortsCtx.beginPath();
+      shortsCtx.arc((W - bw) / 2 + 20, by + 19, 5.5, 0, Math.PI * 2);
+      shortsCtx.fill();
+      shortsCtx.direction = badgeRtl ? "rtl" : "ltr";
+      shortsCtx.textAlign = "center";
+      shortsCtx.fillStyle = "#e0f2fe";
+      shortsCtx.fillText(bg.badge, W / 2 + 8, by + 25);
+      shortsCtx.restore();
     }
 
-    // Kinetic word-by-word captions (supports both LTR English and RTL Arabic!)
-    const hasArabic = (str) => /[\u0600-\u06FF]/.test(str || "");
+    // HyperFrames-style Kinetic Broadcast Overlays (Stat Cards, Lower Thirds, Source Pills)
+    for (const ov of tl.overlays || []) {
+      if (t < ov.start || t > ov.end) continue;
+      const dtIn = Math.min(1, (t - ov.start) / 0.32);
+      const dtOut = Math.min(1, (ov.end - t) / 0.24);
+      const alpha = Math.max(0, Math.min(1, dtIn * dtOut));
+      const slide = (1 - easeVal("easeOut", dtIn)) * 34;
+      const acc = ov.accent || "#38bdf8";
+      const ovRtl = Boolean(tl.rtl || hasArabic(ov.title) || hasArabic(ov.value) || hasArabic(ov.subtitle));
+
+      shortsCtx.save();
+      shortsCtx.globalAlpha = alpha;
+      shortsCtx.direction = ovRtl ? "rtl" : "ltr";
+
+      if (ov.kind === "stat_card") {
+        const cw = Math.min(W - 96, 460), ch = 122;
+        const cx = (W - cw) / 2;
+        const cy = (asp === "9:16" ? 132 : 84) - slide;
+        shortsCtx.fillStyle = "rgba(8, 15, 30, 0.86)";
+        shortsCtx.strokeStyle = acc;
+        shortsCtx.lineWidth = 2.2;
+        shortsCtx.beginPath();
+        shortsCtx.roundRect(cx, cy, cw, ch, 18);
+        shortsCtx.fill();
+        shortsCtx.stroke();
+        // Glowing accent strip
+        shortsCtx.fillStyle = acc;
+        shortsCtx.beginPath();
+        shortsCtx.roundRect(ovRtl ? (cx + cw - 10) : cx, cy + 16, 10, ch - 32, 5);
+        shortsCtx.fill();
+
+        shortsCtx.textAlign = "center";
+        shortsCtx.font = `900 48px "Segoe UI", -apple-system, sans-serif`;
+        shortsCtx.fillStyle = acc;
+        shortsCtx.fillText(ov.value || "", W / 2, cy + 58);
+        shortsCtx.font = `700 23px "Segoe UI", "Tahoma", sans-serif`;
+        shortsCtx.fillStyle = "#f1f5f9";
+        shortsCtx.fillText(ov.title || "", W / 2, cy + 96);
+      } else if (ov.kind === "source_pill") {
+        const txt = ov.title || ov.value || "";
+        shortsCtx.font = `600 18px "Segoe UI", "Tahoma", sans-serif`;
+        const pw = shortsCtx.measureText(txt).width + 34;
+        const py = asp === "9:16" ? H - 142 : H - 54;
+        shortsCtx.fillStyle = "rgba(10, 16, 28, 0.80)";
+        shortsCtx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+        shortsCtx.lineWidth = 1.2;
+        shortsCtx.beginPath();
+        shortsCtx.roundRect((W - pw) / 2, py, pw, 34, 17);
+        shortsCtx.fill();
+        shortsCtx.stroke();
+        shortsCtx.textAlign = "center";
+        shortsCtx.fillStyle = "#94a3b8";
+        shortsCtx.fillText(txt, W / 2, py + 23);
+      }
+      shortsCtx.restore();
+    }
+
+    // 100% Millisecond-Exact Word-by-Word Kinetic Captions (reads cap.words when present!)
     for (const cap of tl.captions || []) {
       if (t < cap.start || t > cap.end) continue;
-      const words = (cap.text || "").trim().split(/\s+/).filter(Boolean);
+      const timedWords = (cap.words && cap.words.length) ? cap.words : null;
+      const words = timedWords
+        ? timedWords.map(w => w.text)
+        : (cap.text || "").trim().split(/\s+/).filter(Boolean);
       if (!words.length) continue;
+
       const isRtl = Boolean(tl.rtl || hasArabic(cap.text));
-      const cu = (t - cap.start) / Math.max(0.001, cap.end - cap.start);
-      const activeIdx = Math.min(words.length - 1, Math.floor(cu * words.length));
+      let activeIdx = 0;
+      if (timedWords) {
+        activeIdx = 0;
+        for (let i = 0; i < timedWords.length; i++) {
+          if (t >= timedWords[i].start - 0.03) activeIdx = i;
+        }
+      } else {
+        const cu = (t - cap.start) / Math.max(0.001, cap.end - cap.start);
+        activeIdx = Math.min(words.length - 1, Math.floor(cu * words.length));
+      }
+
       const isHook = cap.style === "hook";
-      const fontSize = isHook ? (asp === "9:16" ? 44 : 40) : (asp === "9:16" ? 38 : 34);
+      const fontSize = isHook ? (asp === "9:16" ? 44 : 40) : (asp === "9:16" ? 40 : 34);
       shortsCtx.font = isRtl
         ? `800 ${fontSize}px "Segoe UI", "Tahoma", "Arial", sans-serif`
         : `900 ${fontSize}px -apple-system, BlinkMacSystemFont, Inter, sans-serif`;
 
-      const maxW = W - 92;
+      const maxW = W - 96;
       const lines = [];
       let cur = [];
       for (let i = 0; i < words.length; i++) {
@@ -1584,22 +1912,26 @@
       }
       if (cur.length) lines.push(cur);
 
-      const lineH = fontSize + 18;
+      const lineH = fontSize + 20;
+      const popIn = easeVal("easeOut", Math.min(1, (t - cap.start) / 0.14));
       let startY = isHook
-        ? (asp === "9:16" ? 168 : 108)
-        : (asp === "9:16" ? H - 270 - (lines.length - 1) * lineH : H - 120 - (lines.length - 1) * lineH);
+        ? (asp === "9:16" ? 275 : 118)
+        : (asp === "9:16" ? H - 245 - (lines.length - 1) * lineH : H - 115 - (lines.length - 1) * lineH);
 
+      shortsCtx.save();
+      shortsCtx.globalAlpha = popIn;
       shortsCtx.direction = isRtl ? "rtl" : "ltr";
       for (const ln of lines) {
         const fullTxt = ln.map(x => x.w).join(" ");
         const totalW = shortsCtx.measureText(fullTxt).width;
-        // Draw dark pill behind Arabic/subtitles for broadcast legibility
-        if (!isHook) {
-          shortsCtx.fillStyle = "rgba(6, 10, 20, 0.70)";
-          shortsCtx.beginPath();
-          shortsCtx.roundRect((W - totalW) * 0.5 - 22, startY - fontSize + 4, totalW + 44, fontSize + 16, 14);
-          shortsCtx.fill();
-        }
+        shortsCtx.fillStyle = "rgba(5, 9, 18, 0.78)";
+        shortsCtx.strokeStyle = "rgba(255, 255, 255, 0.10)";
+        shortsCtx.lineWidth = 1.2;
+        shortsCtx.beginPath();
+        shortsCtx.roundRect((W - totalW) * 0.5 - 24, startY - fontSize + 2, totalW + 48, fontSize + 18, 15);
+        shortsCtx.fill();
+        shortsCtx.stroke();
+
         const spW = shortsCtx.measureText(" ").width;
         let x = isRtl ? (W + totalW) * 0.5 : (W - totalW) * 0.5;
         for (const tok of ln) {
@@ -1608,43 +1940,25 @@
           const isAct = tok.idx === activeIdx;
           shortsCtx.save();
           shortsCtx.translate(cx, startY);
-          if (isAct) shortsCtx.scale(1.08, 1.08);
+          if (isAct) shortsCtx.scale(1.10, 1.10);
           shortsCtx.textAlign = "center";
           shortsCtx.lineWidth = 8;
           shortsCtx.lineJoin = "round";
-          shortsCtx.strokeStyle = "rgba(4, 7, 14, 0.94)";
+          shortsCtx.strokeStyle = "rgba(4, 7, 14, 0.96)";
           shortsCtx.strokeText(tok.w, 0, 0);
-          shortsCtx.fillStyle = isAct ? (cap.accent || "#38bdf8") : (tok.idx < activeIdx ? "#ffffff" : "#d8e3f2");
+          shortsCtx.fillStyle = isAct ? (cap.accent || "#38bdf8") : (tok.idx < activeIdx ? "#ffffff" : "#cbd5e1");
           shortsCtx.fillText(tok.w, 0, 0);
           shortsCtx.restore();
           x = isRtl ? (x - wW - spW) : (x + wW + spW);
         }
         startY += lineH;
       }
+      shortsCtx.restore();
       shortsCtx.direction = "ltr";
     }
 
-    // Telemetry pill
-    const vp = state.data?.viewport;
-    if (bg.show_telemetry !== false && vp && vp.parts.length) {
-      const sz = [0,1,2].map(k => (vp.bbox_max[k] - vp.bbox_min[k]).toFixed(0));
-      const spec = `${vp.parts.length} PARTS  ·  ${sz.join("×")} ${vp.unit||"mm"}  ·  WT=OK`;
-      const py = asp === "9:16" ? H - 150 : H - 56;
-      const pw = Math.min(W - 80, 520);
-      shortsCtx.fillStyle = "rgba(12, 18, 32, 0.85)";
-      shortsCtx.strokeStyle = "rgba(56, 189, 248, 0.45)";
-      shortsCtx.lineWidth = 2;
-      shortsCtx.beginPath();
-      shortsCtx.roundRect((W - pw) / 2, py, pw, 42, 21);
-      shortsCtx.fill();
-      shortsCtx.stroke();
-      shortsCtx.font = "700 17px ui-monospace, Menlo, monospace";
-      shortsCtx.fillStyle = "#34d399";
-      shortsCtx.fillText(spec, W / 2, py + 27);
-    }
-
     // Bottom progress bar
-    shortsCtx.fillStyle = "rgba(56, 189, 248, 0.22)";
+    shortsCtx.fillStyle = "rgba(56, 189, 248, 0.20)";
     shortsCtx.fillRect(0, H - 6, W, 6);
     shortsCtx.fillStyle = "#38bdf8";
     shortsCtx.fillRect(0, H - 6, W * (t / dur), 6);

@@ -267,7 +267,9 @@ WORKFLOW RULES:
      - `rig`: parent-child bone pivots (`root`, `torso`, `head`, `arm_l`, `arm_r`, `leg_l`, `leg_r`, `prop`).
      - `shots`: multi-shot camera keyframes (`yaw_from/to`, `pitch_from/to`, `dist_from/to`, `target`, optional `clip_axis` cutaway).
      - `animations`: character behaviors (`idle`, `wave`, `talk`, `point_right`, `point_left`, `walk`, `celebrate`, `nod`) and prop actions (`spin`, `hover`, `pop_in`, `explode_z`, `keyframe`).
-     - `captions`: high-energy word-highlighted captions (`hook` or `subtitle`).
+     - `captions`: high-energy word-highlighted captions (`hook` or `subtitle`, auto-populated with exact word timestamps by `generate_tts`).
+     - `overlays`: HyperFrames-style broadcast stat cards (`stat_card` with `value`/`title`), news chyrons, and `source_pill` attribution badges timed to key spoken moments.
+   - Call `generate_tts` to synthesize multilingual voiceover audio (Arabic, English, etc.) with automatic word-level subtitle sync!
 3. Always read relevant files / timeline before editing so you preserve existing parts and parameters.
 4. Always run `eval_project` after geometry edits and guarantee `WT=ok`, `NM=0`, `B=0` (strict watertight manifold).
 5. Expose key dimensions as clean parametric sliders via `set_params`.

@@ -1,41 +1,58 @@
-# Articulated 3D Arabic News Anchor Character positioned at x = {{anchor_x}}
-anchor_leg_l = cyl(6.2, 26.0, segs=20, at=({{anchor_x}} - 9.0, 4.0, 0.0), z0=0.0)
-  | add(box(13.0, 18.0, 5.5, at=({{anchor_x}} - 9.0, 1.0, 0.0), z0=0.0) | bevel(vertical, 2.8, segs=2))
-  | mat("suit_charcoal", color=(0.14, 0.17, 0.24), metallic=0.35, roughness=0.55)
+# Smooth-Shaded Articulated 3D Broadcast News Anchor (positioned at x = {{anchor_x}})
+anchor_leg_l = cyl(6.0, 26.0, segs=28, at=({{anchor_x}} - 9.0, 4.0, 0.0), z0=0.0)
+  | add(box(13.0, 18.0, 5.5, at=({{anchor_x}} - 9.0, 1.0, 0.0), z0=0.0) | bevel(vertical, 3.0, segs=3))
+  | smooth(angle=50)
+  | mat("suit_charcoal", color=(0.13, 0.16, 0.23), metallic=0.28, roughness=0.45)
 
-anchor_leg_r = cyl(6.2, 26.0, segs=20, at=({{anchor_x}} + 9.0, 4.0, 0.0), z0=0.0)
-  | add(box(13.0, 18.0, 5.5, at=({{anchor_x}} + 9.0, 1.0, 0.0), z0=0.0) | bevel(vertical, 2.8, segs=2))
-  | mat("suit_charcoal", color=(0.14, 0.17, 0.24), metallic=0.35, roughness=0.55)
+anchor_leg_r = cyl(6.0, 26.0, segs=28, at=({{anchor_x}} + 9.0, 4.0, 0.0), z0=0.0)
+  | add(box(13.0, 18.0, 5.5, at=({{anchor_x}} + 9.0, 1.0, 0.0), z0=0.0) | bevel(vertical, 3.0, segs=3))
+  | smooth(angle=50)
+  | mat("suit_charcoal", color=(0.13, 0.16, 0.23), metallic=0.28, roughness=0.45)
 
-# Tailored midnight-navy broadcast suit jacket
-anchor_torso = box(34.0, 20.0, 36.0, at=({{anchor_x}}, 4.0, 0.0), z0=25.0)
-  | bevel(vertical, 6.5, segs=3)
-  | mat("suit_navy", color=(0.12, 0.22, 0.38), metallic=0.25, roughness=0.48)
+# Tapered tailored broadcast suit torso (lofted from sleek waist to broad shoulders!)
+anchor_torso = loft([
+    (25.0, [(-14.0, -7.5), (14.0, -7.5), (14.0, 7.5), (-14.0, 7.5)]),
+    (44.0, [(-16.5, -9.2), (16.5, -9.2), (16.5, 9.2), (-16.5, 9.2)]),
+    (61.0, [(-18.5, -9.8), (18.5, -9.8), (18.5, 9.8), (-18.5, 9.8)])
+  ], segs=28)
+  | move({{anchor_x}}, 4.0, 0.0)
+  | smooth(angle=45)
+  | mat("suit_navy", color=(0.11, 0.21, 0.39), metallic=0.22, roughness=0.42)
 
-# Crisp crimson broadcast tie + white shirt collar accent attached to torso
-anchor_tie = box(5.0, 3.0, 22.0, at=({{anchor_x}}, -5.5, 45.0))
-  | add(box(14.0, 3.2, 6.0, at=({{anchor_x}}, -5.2, 57.0)))
-  | mat("news_crimson", color=(0.86, 0.20, 0.24), metallic=0.18, roughness=0.35)
+# White shirt V-placket + crimson broadcast tie
+anchor_tie = box(4.6, 2.8, 22.0, at=({{anchor_x}}, -5.4, 46.0))
+  | bevel(vertical, 0.9, segs=2)
+  | add(box(13.0, 2.6, 5.5, at=({{anchor_x}}, -5.0, 57.5)) | bevel(vertical, 1.2, segs=2))
+  | mat("news_crimson", color=(0.88, 0.18, 0.22), metallic=0.20, roughness=0.30)
 
-# Stylized broadcast presenter head + newsroom earpiece
-anchor_head = box(32.0, 24.0, 26.0, at=({{anchor_x}}, 4.0, 0.0), z0=64.0)
-  | bevel(vertical, 8.0, segs=3)
-  | add(cyl(5.5, 8.0, segs=20, at=({{anchor_x}}, 4.0, 0.0), z0=59.5))
-  | add(cyl(3.2, 5.0, segs=16, axis=x, at=({{anchor_x}} + 16.5, 4.0, 75.0)))
-  | mat("anchor_ceramic", color=(0.90, 0.92, 0.96), metallic=0.18, roughness=0.26)
+# Smooth sculpted stylized head + broadcast headset earpiece
+anchor_head = box(31.0, 24.0, 26.0, at=({{anchor_x}}, 4.0, 0.0), z0=64.0)
+  | bevel(vertical, 9.5, segs=4)
+  | add(cyl(5.4, 8.0, segs=24, at=({{anchor_x}}, 4.0, 0.0), z0=59.5))
+  | add(cyl(3.2, 5.5, segs=20, axis=x, at=({{anchor_x}} + 16.0, 4.0, 75.5)))
+  | smooth(angle=55)
+  | mat("anchor_ceramic", color=(0.90, 0.93, 0.97), metallic=0.18, roughness=0.22)
 
-# Smart expressive broadcast visor
-anchor_visor = box(23.0, 3.6, 10.5, at=({{anchor_x}}, -7.2, 77.0))
-  | bevel(vertical, 1.3, segs=2)
-  | mat("visor_cyan", color=(0.20, 0.84, 1.0), metallic=0.12, roughness=0.10)
+# Dark glossy visor housing + twin glowing cyan expressive broadcast eyes
+anchor_visor = box(24.0, 3.2, 11.0, at=({{anchor_x}}, -7.2, 77.0))
+  | bevel(vertical, 1.4, segs=3)
+  | smooth(angle=45)
+  | mat("visor_obsidian", color=(0.05, 0.09, 0.15), metallic=0.85, roughness=0.08)
 
-# Articulated suit arms with cuffs
-anchor_arm_l = cyl(5.0, 27.0, segs=20, at=({{anchor_x}} - 22.0, 4.0, 0.0), z0=30.0)
-  | add(sphere(5.8) | move({{anchor_x}} - 22.0, 4.0, 56.0))
-  | add(sphere(5.0) | move({{anchor_x}} - 22.0, 4.0, 29.0))
-  | mat("suit_navy", color=(0.14, 0.26, 0.44), metallic=0.28, roughness=0.44)
+anchor_eyes = cyl(2.6, 2.4, segs=20, axis=y, at=({{anchor_x}} - 5.5, -8.3, 77.5))
+  | add(cyl(2.6, 2.4, segs=20, axis=y, at=({{anchor_x}} + 5.5, -8.3, 77.5)))
+  | smooth(angle=60)
+  | mat("visor_cyan_glow", color=(0.24, 0.88, 1.0), metallic=0.10, roughness=0.08)
 
-anchor_arm_r = cyl(5.0, 27.0, segs=20, at=({{anchor_x}} + 22.0, 4.0, 0.0), z0=30.0)
-  | add(sphere(5.8) | move({{anchor_x}} + 22.0, 4.0, 56.0))
-  | add(sphere(5.0) | move({{anchor_x}} + 22.0, 4.0, 29.0))
-  | mat("suit_navy", color=(0.14, 0.26, 0.44), metallic=0.28, roughness=0.44)
+# Smooth-shaded articulated suit arms with shoulder & wrist spheres
+anchor_arm_l = cyl(4.8, 27.0, segs=24, at=({{anchor_x}} - 22.5, 4.0, 0.0), z0=30.0)
+  | add(sphere(5.8) | move({{anchor_x}} - 22.5, 4.0, 56.5))
+  | add(sphere(5.0) | move({{anchor_x}} - 22.5, 4.0, 29.0))
+  | smooth(angle=60)
+  | mat("suit_navy", color=(0.13, 0.25, 0.45), metallic=0.26, roughness=0.38)
+
+anchor_arm_r = cyl(4.8, 27.0, segs=24, at=({{anchor_x}} + 22.5, 4.0, 0.0), z0=30.0)
+  | add(sphere(5.8) | move({{anchor_x}} + 22.5, 4.0, 56.5))
+  | add(sphere(5.0) | move({{anchor_x}} + 22.5, 4.0, 29.0))
+  | smooth(angle=60)
+  | mat("suit_navy", color=(0.13, 0.25, 0.45), metallic=0.26, roughness=0.38)

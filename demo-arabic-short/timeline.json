@@ -2,7 +2,7 @@
   "title": "مضيق هرمز — الممر الذي يهز أسواق الطاقة (2026)",
   "aspect": "9:16",
   "fps": 24,
-  "duration": 59.46,
+  "duration": 59.32,
   "audio": "assets/voiceover.mp3",
   "rtl": true,
   "background": {
@@ -161,14 +161,24 @@
         26.5
       ],
       "role": "prop"
+    },
+    {
+      "part": "anchor_eyes",
+      "parent": "anchor_head",
+      "pivot": [
+        -52.0,
+        4.0,
+        64.0
+      ],
+      "role": "eyes"
     }
   ],
   "shots": [
     {
       "id": "s1_hook",
-      "label": "1. Anchor Hook",
+      "label": "1. Anchor Hook (33km)",
       "start": 0.0,
-      "end": 6.23,
+      "end": 6.71,
       "target": [
         -52.0,
         4.0,
@@ -177,14 +187,14 @@
       "target_end": [
         -46.0,
         4.0,
-        54.0
+        55.0
       ],
       "yaw_from": -1.85,
       "yaw_to": -1.48,
-      "pitch_from": 0.14,
-      "pitch_to": 0.2,
-      "dist_from": 190.0,
-      "dist_to": 215.0,
+      "pitch_from": 0.15,
+      "pitch_to": 0.21,
+      "dist_from": 182.0,
+      "dist_to": 205.0,
       "clip_axis": "none",
       "clip_from": 1.0,
       "clip_to": 1.0,
@@ -192,25 +202,25 @@
     },
     {
       "id": "s2_wide_reveal",
-      "label": "2. Studio + Hormuz Reveal",
-      "start": 6.23,
-      "end": 11.63,
+      "label": "2. Hormuz 20% Reveal",
+      "start": 6.71,
+      "end": 11.84,
       "target": [
-        -16.0,
+        -14.0,
         2.0,
         44.0
       ],
       "target_end": [
-        8.0,
+        12.0,
         0.0,
         42.0
       ],
       "yaw_from": -1.48,
-      "yaw_to": -1.18,
+      "yaw_to": -1.16,
       "pitch_from": 0.24,
-      "pitch_to": 0.42,
-      "dist_from": 295.0,
-      "dist_to": 260.0,
+      "pitch_to": 0.44,
+      "dist_from": 285.0,
+      "dist_to": 248.0,
       "clip_axis": "none",
       "clip_from": 1.0,
       "clip_to": 1.0,
@@ -218,25 +228,25 @@
     },
     {
       "id": "s3_strait_top",
-      "label": "3. Chokepoint Overhead",
-      "start": 11.63,
-      "end": 18.86,
+      "label": "3. Oman Escalation Top",
+      "start": 11.84,
+      "end": 19.71,
       "target": [
         28.0,
         -2.0,
-        32.0
+        33.0
       ],
       "target_end": [
         28.0,
         -2.0,
-        32.0
+        33.0
       ],
-      "yaw_from": -1.45,
-      "yaw_to": -0.85,
-      "pitch_from": 0.92,
-      "pitch_to": 1.15,
-      "dist_from": 185.0,
-      "dist_to": 158.0,
+      "yaw_from": -1.42,
+      "yaw_to": -0.82,
+      "pitch_from": 0.88,
+      "pitch_to": 1.12,
+      "dist_from": 178.0,
+      "dist_to": 152.0,
       "clip_axis": "none",
       "clip_from": 1.0,
       "clip_to": 1.0,
@@ -244,9 +254,9 @@
     },
     {
       "id": "s4_southern_corridor",
-      "label": "4. Southern Corridor Risk",
-      "start": 18.86,
-      "end": 25.23,
+      "label": "4. UKMTO Corridor Orbit",
+      "start": 19.71,
+      "end": 28.73,
       "target": [
         22.0,
         -4.0,
@@ -255,14 +265,14 @@
       "target_end": [
         30.0,
         -4.0,
-        38.0
+        36.0
       ],
-      "yaw_from": -2.05,
-      "yaw_to": -1.15,
-      "pitch_from": 0.36,
-      "pitch_to": 0.48,
-      "dist_from": 162.0,
-      "dist_to": 148.0,
+      "yaw_from": -2.0,
+      "yaw_to": -1.12,
+      "pitch_from": 0.34,
+      "pitch_to": 0.46,
+      "dist_from": 156.0,
+      "dist_to": 142.0,
       "clip_axis": "none",
       "clip_from": 1.0,
       "clip_to": 1.0,
@@ -271,24 +281,24 @@
     {
       "id": "s5_dark_shipping",
       "label": "5. Night Tanker Transit",
-      "start": 25.23,
-      "end": 31.7,
+      "start": 28.73,
+      "end": 33.98,
       "target": [
         24.0,
         -3.0,
-        30.0
+        31.0
       ],
       "target_end": [
         40.0,
         -6.0,
-        30.0
+        31.0
       ],
-      "yaw_from": -1.15,
-      "yaw_to": -0.4,
-      "pitch_from": 0.42,
-      "pitch_to": 0.3,
-      "dist_from": 145.0,
-      "dist_to": 135.0,
+      "yaw_from": -1.12,
+      "yaw_to": -0.38,
+      "pitch_from": 0.4,
+      "pitch_to": 0.28,
+      "dist_from": 140.0,
+      "dist_to": 130.0,
       "clip_axis": "none",
       "clip_from": 1.0,
       "clip_to": 1.0,
@@ -297,24 +307,24 @@
     {
       "id": "s6_sts_transfer",
       "label": "6. Ship-to-Ship Oman",
-      "start": 31.7,
-      "end": 37.3,
+      "start": 33.98,
+      "end": 38.08,
       "target": [
         46.0,
         -8.0,
-        30.0
+        31.0
       ],
       "target_end": [
         48.0,
         -8.0,
-        30.0
+        31.0
       ],
-      "yaw_from": -0.6,
+      "yaw_from": -0.55,
       "yaw_to": 0.35,
-      "pitch_from": 0.55,
-      "pitch_to": 0.68,
-      "dist_from": 130.0,
-      "dist_to": 122.0,
+      "pitch_from": 0.54,
+      "pitch_to": 0.66,
+      "dist_from": 126.0,
+      "dist_to": 118.0,
       "clip_axis": "none",
       "clip_from": 1.0,
       "clip_to": 1.0,
@@ -322,9 +332,9 @@
     },
     {
       "id": "s7_volume_drop",
-      "label": "7. 16M -> 9M Bar Chart",
-      "start": 37.3,
-      "end": 43.51,
+      "label": "7. 16M -> 9M Drop Bars",
+      "start": 38.08,
+      "end": 45.34,
       "target": [
         24.0,
         26.0,
@@ -335,12 +345,12 @@
         26.0,
         46.0
       ],
-      "yaw_from": -1.85,
-      "yaw_to": -1.35,
+      "yaw_from": -1.82,
+      "yaw_to": -1.32,
       "pitch_from": 0.24,
       "pitch_to": 0.3,
-      "dist_from": 158.0,
-      "dist_to": 148.0,
+      "dist_from": 152.0,
+      "dist_to": 142.0,
       "clip_axis": "none",
       "clip_from": 1.0,
       "clip_to": 1.0,
@@ -349,8 +359,8 @@
     {
       "id": "s8_brent_95",
       "label": "8. Brent $95+ Spike",
-      "start": 43.51,
-      "end": 49.66,
+      "start": 45.34,
+      "end": 50.95,
       "target": [
         34.0,
         14.0,
@@ -361,12 +371,12 @@
         8.0,
         48.0
       ],
-      "yaw_from": -1.25,
-      "yaw_to": -0.55,
+      "yaw_from": -1.24,
+      "yaw_to": -0.58,
       "pitch_from": 0.28,
       "pitch_to": 0.42,
-      "dist_from": 165.0,
-      "dist_to": 182.0,
+      "dist_from": 160.0,
+      "dist_to": 176.0,
       "clip_axis": "none",
       "clip_from": 1.0,
       "clip_to": 1.0,
@@ -374,9 +384,9 @@
     },
     {
       "id": "s9_anchor_analysis",
-      "label": "9. Anchor Strategic Takeaway",
-      "start": 49.66,
-      "end": 55.53,
+      "label": "9. Anchor Takeaway",
+      "start": 50.95,
+      "end": 55.77,
       "target": [
         -22.0,
         2.0,
@@ -391,8 +401,8 @@
       "yaw_to": -1.42,
       "pitch_from": 0.22,
       "pitch_to": 0.28,
-      "dist_from": 270.0,
-      "dist_to": 300.0,
+      "dist_from": 265.0,
+      "dist_to": 295.0,
       "clip_axis": "none",
       "clip_from": 1.0,
       "clip_to": 1.0,
@@ -401,8 +411,8 @@
     {
       "id": "s10_outro",
       "label": "10. Subscribe Outro",
-      "start": 55.53,
-      "end": 59.46,
+      "start": 55.77,
+      "end": 59.32,
       "target": [
         -10.0,
         0.0,
@@ -417,8 +427,8 @@
       "yaw_to": -0.95,
       "pitch_from": 0.28,
       "pitch_to": 0.36,
-      "dist_from": 300.0,
-      "dist_to": 330.0,
+      "dist_from": 295.0,
+      "dist_to": 325.0,
       "clip_axis": "none",
       "clip_from": 1.0,
       "clip_to": 1.0,
@@ -431,7 +441,7 @@
       "target": "anchor",
       "action": "idle",
       "start": 0.0,
-      "end": 59.46,
+      "end": 59.32,
       "intensity": 0.9
     },
     {
@@ -446,56 +456,56 @@
       "id": "a_talk_1",
       "target": "anchor",
       "action": "talk",
-      "start": 2.4,
-      "end": 11.63,
+      "start": 2.2,
+      "end": 11.84,
       "intensity": 1.0
     },
     {
       "id": "a_point_map",
       "target": "anchor",
       "action": "point_right",
-      "start": 6.23,
-      "end": 11.63,
+      "start": 6.71,
+      "end": 11.84,
       "intensity": 1.0
     },
     {
       "id": "a_talk_2",
       "target": "anchor",
       "action": "talk",
-      "start": 11.63,
-      "end": 49.66,
+      "start": 11.84,
+      "end": 50.95,
       "intensity": 0.95
     },
     {
       "id": "a_point_data",
       "target": "anchor",
       "action": "point_right",
-      "start": 37.3,
-      "end": 49.66,
-      "intensity": 0.9
+      "start": 38.08,
+      "end": 50.95,
+      "intensity": 0.95
     },
     {
       "id": "a_talk_3",
       "target": "anchor",
       "action": "talk",
-      "start": 49.66,
-      "end": 55.53,
+      "start": 50.95,
+      "end": 55.77,
       "intensity": 1.05
     },
     {
       "id": "a_nod",
       "target": "anchor",
       "action": "nod",
-      "start": 49.66,
-      "end": 55.53,
+      "start": 50.95,
+      "end": 55.77,
       "intensity": 0.9
     },
     {
       "id": "a_wave_out",
       "target": "anchor",
       "action": "wave",
-      "start": 55.53,
-      "end": 59.46,
+      "start": 55.77,
+      "end": 59.32,
       "intensity": 1.0
     },
     {
@@ -503,7 +513,7 @@
       "target": "oil_barrel",
       "action": "hover",
       "start": 0.0,
-      "end": 59.46,
+      "end": 59.32,
       "intensity": 0.9
     },
     {
@@ -511,15 +521,15 @@
       "target": "alert_ring",
       "action": "spin",
       "start": 0.0,
-      "end": 59.46,
-      "intensity": 1.1
+      "end": 59.32,
+      "intensity": 1.15
     },
     {
       "id": "p_tanker1_sail",
       "target": "tanker_1",
       "action": "keyframe",
-      "start": 6.23,
-      "end": 31.7,
+      "start": 6.71,
+      "end": 33.98,
       "intensity": 1.0,
       "pos_from": [
         0.0,
@@ -546,8 +556,8 @@
       "id": "p_tanker1_sts",
       "target": "tanker_1",
       "action": "keyframe",
-      "start": 31.7,
-      "end": 59.46,
+      "start": 33.98,
+      "end": 59.32,
       "intensity": 1.0,
       "pos_from": [
         36.0,
@@ -574,8 +584,8 @@
       "id": "p_tanker2_bob",
       "target": "tanker_2",
       "action": "keyframe",
-      "start": 31.7,
-      "end": 59.46,
+      "start": 33.98,
+      "end": 59.32,
       "intensity": 1.0,
       "pos_from": [
         0.0,
@@ -602,107 +612,1026 @@
       "id": "p_bar16_pop",
       "target": "bar_16m",
       "action": "pop_in",
-      "start": 37.3,
-      "end": 38.3,
+      "start": 38.08,
+      "end": 39.08,
       "intensity": 1.0
     },
     {
       "id": "p_bar9_pop",
       "target": "bar_9m",
       "action": "pop_in",
-      "start": 39.099999999999994,
-      "end": 40.099999999999994,
+      "start": 39.58,
+      "end": 40.58,
       "intensity": 1.0
     },
     {
       "id": "p_brent_pop",
       "target": "bar_brent",
       "action": "pop_in",
-      "start": 43.51,
-      "end": 44.71,
+      "start": 45.34,
+      "end": 46.440000000000005,
       "intensity": 1.0
     }
   ],
   "captions": [
     {
-      "id": "c1",
-      "start": 0.18,
-      "end": 6.13,
-      "text": "ممر بعرض 33 كم يهزّ العالم!",
-      "style": "hook",
+      "id": "cap_1",
+      "start": 0.091,
+      "end": 1.747,
+      "text": "ممر بحري عرضه ثلاث",
+      "style": "subtitle",
+      "accent": "#38bdf8",
+      "words": [
+        {
+          "text": "ممر",
+          "start": 0.091,
+          "end": 0.528
+        },
+        {
+          "text": "بحري",
+          "start": 0.538,
+          "end": 0.944
+        },
+        {
+          "text": "عرضه",
+          "start": 0.954,
+          "end": 1.361
+        },
+        {
+          "text": "ثلاث",
+          "start": 1.371,
+          "end": 1.747
+        }
+      ]
+    },
+    {
+      "id": "cap_2",
+      "start": 1.757,
+      "end": 3.973,
+      "text": "وثلاثون كيلومتراً فقط لكنه",
+      "style": "subtitle",
+      "accent": "#fbbf24",
+      "words": [
+        {
+          "text": "وثلاثون",
+          "start": 1.757,
+          "end": 2.316
+        },
+        {
+          "text": "كيلومتراً",
+          "start": 2.326,
+          "end": 2.855
+        },
+        {
+          "text": "فقط",
+          "start": 2.865,
+          "end": 3.312
+        },
+        {
+          "text": "لكنه",
+          "start": 3.485,
+          "end": 3.973
+        }
+      ]
+    },
+    {
+      "id": "cap_3",
+      "start": 3.983,
+      "end": 5.497,
+      "text": "يهز أسواق الطاقة اليوم",
+      "style": "subtitle",
+      "accent": "#34d399",
+      "words": [
+        {
+          "text": "يهز",
+          "start": 3.983,
+          "end": 4.328
+        },
+        {
+          "text": "أسواق",
+          "start": 4.339,
+          "end": 4.684
+        },
+        {
+          "text": "الطاقة",
+          "start": 4.694,
+          "end": 5.08
+        },
+        {
+          "text": "اليوم",
+          "start": 5.091,
+          "end": 5.497
+        }
+      ]
+    },
+    {
+      "id": "cap_4",
+      "start": 6.189,
+      "end": 7.551,
+      "text": "هذا هو مضيق هرمز",
+      "style": "subtitle",
+      "accent": "#f87171",
+      "words": [
+        {
+          "text": "هذا",
+          "start": 6.189,
+          "end": 6.514
+        },
+        {
+          "text": "هو",
+          "start": 6.524,
+          "end": 6.697
+        },
+        {
+          "text": "مضيق",
+          "start": 6.707,
+          "end": 7.083
+        },
+        {
+          "text": "هرمز",
+          "start": 7.093,
+          "end": 7.551
+        }
+      ]
+    },
+    {
+      "id": "cap_5",
+      "start": 7.734,
+      "end": 9.329,
+      "text": "الشريان الذي يعبره خُمس",
+      "style": "subtitle",
+      "accent": "#a78bfa",
+      "words": [
+        {
+          "text": "الشريان",
+          "start": 7.734,
+          "end": 8.262
+        },
+        {
+          "text": "الذي",
+          "start": 8.272,
+          "end": 8.537
+        },
+        {
+          "text": "يعبره",
+          "start": 8.547,
+          "end": 9.035
+        },
+        {
+          "text": "خُمس",
+          "start": 9.045,
+          "end": 9.329
+        }
+      ]
+    },
+    {
+      "id": "cap_6",
+      "start": 9.339,
+      "end": 10.508,
+      "text": "نفط العالم يومياً",
+      "style": "subtitle",
+      "accent": "#38bdf8",
+      "words": [
+        {
+          "text": "نفط",
+          "start": 9.339,
+          "end": 9.532
+        },
+        {
+          "text": "العالم",
+          "start": 9.543,
+          "end": 9.919
+        },
+        {
+          "text": "يومياً",
+          "start": 9.929,
+          "end": 10.508
+        }
+      ]
+    },
+    {
+      "id": "cap_7",
+      "start": 11.22,
+      "end": 12.713,
+      "text": "في أواخر نوفمبر ومطلع",
+      "style": "subtitle",
+      "accent": "#fbbf24",
+      "words": [
+        {
+          "text": "في",
+          "start": 11.22,
+          "end": 11.392
+        },
+        {
+          "text": "أواخر",
+          "start": 11.402,
+          "end": 11.829
+        },
+        {
+          "text": "نوفمبر",
+          "start": 11.839,
+          "end": 12.246
+        },
+        {
+          "text": "ومطلع",
+          "start": 12.256,
+          "end": 12.713
+        }
+      ]
+    },
+    {
+      "id": "cap_8",
+      "start": 12.724,
+      "end": 14.726,
+      "text": "ديسمبر ألفين وستة وعشرين",
+      "style": "subtitle",
+      "accent": "#34d399",
+      "words": [
+        {
+          "text": "ديسمبر",
+          "start": 12.724,
+          "end": 13.191
+        },
+        {
+          "text": "ألفين",
+          "start": 13.201,
+          "end": 13.587
+        },
+        {
+          "text": "وستة",
+          "start": 13.598,
+          "end": 14.085
+        },
+        {
+          "text": "وعشرين",
+          "start": 14.096,
+          "end": 14.726
+        }
+      ]
+    },
+    {
+      "id": "cap_9",
+      "start": 14.888,
+      "end": 16.687,
+      "text": "تصاعدت المخاطر الأمنية قرب",
+      "style": "subtitle",
+      "accent": "#f87171",
+      "words": [
+        {
+          "text": "تصاعدت",
+          "start": 14.888,
+          "end": 15.437
+        },
+        {
+          "text": "المخاطر",
+          "start": 15.447,
+          "end": 15.904
+        },
+        {
+          "text": "الأمنية",
+          "start": 15.915,
+          "end": 16.392
+        },
+        {
+          "text": "قرب",
+          "start": 16.402,
+          "end": 16.687
+        }
+      ]
+    },
+    {
+      "id": "cap_10",
+      "start": 16.697,
+      "end": 17.724,
+      "text": "سواحل عُمان",
+      "style": "subtitle",
+      "accent": "#a78bfa",
+      "words": [
+        {
+          "text": "سواحل",
+          "start": 16.697,
+          "end": 17.134
+        },
+        {
+          "text": "عُمان",
+          "start": 17.144,
+          "end": 17.724
+        }
+      ]
+    },
+    {
+      "id": "cap_11",
+      "start": 18.435,
+      "end": 20.447,
+      "text": "هيئة التجارة البحرية البريطانية",
+      "style": "subtitle",
+      "accent": "#38bdf8",
+      "words": [
+        {
+          "text": "هيئة",
+          "start": 18.435,
+          "end": 18.77
+        },
+        {
+          "text": "التجارة",
+          "start": 18.78,
+          "end": 19.218
+        },
+        {
+          "text": "البحرية",
+          "start": 19.228,
+          "end": 19.705
+        },
+        {
+          "text": "البريطانية",
+          "start": 19.715,
+          "end": 20.447
+        }
+      ]
+    },
+    {
+      "id": "cap_12",
+      "start": 20.457,
+      "end": 22.388,
+      "text": "وثقت حوادث استهداف وانفجارات",
+      "style": "subtitle",
+      "accent": "#fbbf24",
+      "words": [
+        {
+          "text": "وثقت",
+          "start": 20.457,
+          "end": 20.864
+        },
+        {
+          "text": "حوادث",
+          "start": 20.874,
+          "end": 21.28
+        },
+        {
+          "text": "استهداف",
+          "start": 21.291,
+          "end": 21.738
+        },
+        {
+          "text": "وانفجارات",
+          "start": 21.748,
+          "end": 22.388
+        }
+      ]
+    },
+    {
+      "id": "cap_13",
+      "start": 22.398,
+      "end": 23.852,
+      "text": "قرب ناقلات النفط والغاز",
+      "style": "subtitle",
+      "accent": "#34d399",
+      "words": [
+        {
+          "text": "قرب",
+          "start": 22.398,
+          "end": 22.683
+        },
+        {
+          "text": "ناقلات",
+          "start": 22.693,
+          "end": 23.1
+        },
+        {
+          "text": "النفط",
+          "start": 23.11,
+          "end": 23.415
+        },
+        {
+          "text": "والغاز",
+          "start": 23.425,
+          "end": 23.852
+        }
+      ]
+    },
+    {
+      "id": "cap_14",
+      "start": 23.862,
+      "end": 24.868,
+      "text": "في الممر الجنوبي",
+      "style": "subtitle",
+      "accent": "#f87171",
+      "words": [
+        {
+          "text": "في",
+          "start": 23.862,
+          "end": 23.933
+        },
+        {
+          "text": "الممر",
+          "start": 23.943,
+          "end": 24.238
+        },
+        {
+          "text": "الجنوبي",
+          "start": 24.248,
+          "end": 24.868
+        }
+      ]
+    },
+    {
+      "id": "cap_15",
+      "start": 25.579,
+      "end": 27.856,
+      "text": "بسبب التهديدات أطفأت ناقلات",
+      "style": "subtitle",
+      "accent": "#a78bfa",
+      "words": [
+        {
+          "text": "بسبب",
+          "start": 25.579,
+          "end": 25.976
+        },
+        {
+          "text": "التهديدات",
+          "start": 25.986,
+          "end": 26.768
+        },
+        {
+          "text": "أطفأت",
+          "start": 26.941,
+          "end": 27.297
+        },
+        {
+          "text": "ناقلات",
+          "start": 27.307,
+          "end": 27.856
+        }
+      ]
+    },
+    {
+      "id": "cap_16",
+      "start": 27.866,
+      "end": 29.675,
+      "text": "كثيرة أجهزة التتبع وأبحرت",
+      "style": "subtitle",
+      "accent": "#38bdf8",
+      "words": [
+        {
+          "text": "كثيرة",
+          "start": 27.866,
+          "end": 28.343
+        },
+        {
+          "text": "أجهزة",
+          "start": 28.354,
+          "end": 28.719
+        },
+        {
+          "text": "التتبع",
+          "start": 28.73,
+          "end": 29.207
+        },
+        {
+          "text": "وأبحرت",
+          "start": 29.218,
+          "end": 29.675
+        }
+      ]
+    },
+    {
+      "id": "cap_17",
+      "start": 29.685,
+      "end": 31.321,
+      "text": "ليلاً تحت حراسة بحرية",
+      "style": "subtitle",
+      "accent": "#fbbf24",
+      "words": [
+        {
+          "text": "ليلاً",
+          "start": 29.685,
+          "end": 30.041
+        },
+        {
+          "text": "تحت",
+          "start": 30.051,
+          "end": 30.315
+        },
+        {
+          "text": "حراسة",
+          "start": 30.325,
+          "end": 30.874
+        },
+        {
+          "text": "بحرية",
+          "start": 30.884,
+          "end": 31.321
+        }
+      ]
+    },
+    {
+      "id": "cap_18",
+      "start": 32.032,
+      "end": 33.516,
+      "text": "ولجأت شركات الشحن لنقل",
+      "style": "subtitle",
+      "accent": "#34d399",
+      "words": [
+        {
+          "text": "ولجأت",
+          "start": 32.032,
+          "end": 32.48
+        },
+        {
+          "text": "شركات",
+          "start": 32.49,
+          "end": 32.856
+        },
+        {
+          "text": "الشحن",
+          "start": 32.866,
+          "end": 33.191
+        },
+        {
+          "text": "لنقل",
+          "start": 33.201,
+          "end": 33.516
+        }
+      ]
+    },
+    {
+      "id": "cap_19",
+      "start": 33.526,
+      "end": 34.848,
+      "text": "النفط من سفينة لأخرى",
+      "style": "subtitle",
+      "accent": "#f87171",
+      "words": [
+        {
+          "text": "النفط",
+          "start": 33.526,
+          "end": 33.852
+        },
+        {
+          "text": "من",
+          "start": 33.862,
+          "end": 33.974
+        },
+        {
+          "text": "سفينة",
+          "start": 33.984,
+          "end": 34.451
+        },
+        {
+          "text": "لأخرى",
+          "start": 34.461,
+          "end": 34.848
+        }
+      ]
+    },
+    {
+      "id": "cap_20",
+      "start": 34.858,
+      "end": 36.86,
+      "text": "قبالة عُمان لتجاوز الاختناق",
+      "style": "subtitle",
+      "accent": "#a78bfa",
+      "words": [
+        {
+          "text": "قبالة",
+          "start": 34.858,
+          "end": 35.325
+        },
+        {
+          "text": "عُمان",
+          "start": 35.335,
+          "end": 35.65
+        },
+        {
+          "text": "لتجاوز",
+          "start": 35.661,
+          "end": 36.179
+        },
+        {
+          "text": "الاختناق",
+          "start": 36.189,
+          "end": 36.86
+        }
+      ]
+    },
+    {
+      "id": "cap_21",
+      "start": 37.561,
+      "end": 39.35,
+      "text": "بيانات فورتكسا وكبلر كشفت",
+      "style": "subtitle",
+      "accent": "#38bdf8",
+      "words": [
+        {
+          "text": "بيانات",
+          "start": 37.561,
+          "end": 38.069
+        },
+        {
+          "text": "فورتكسا",
+          "start": 38.079,
+          "end": 38.567
+        },
+        {
+          "text": "وكبلر",
+          "start": 38.577,
+          "end": 38.963
+        },
+        {
+          "text": "كشفت",
+          "start": 38.974,
+          "end": 39.35
+        }
+      ]
+    },
+    {
+      "id": "cap_22",
+      "start": 39.36,
+      "end": 40.508,
+      "text": "هبوط الشحنات من ستة",
+      "style": "subtitle",
+      "accent": "#fbbf24",
+      "words": [
+        {
+          "text": "هبوط",
+          "start": 39.36,
+          "end": 39.624
+        },
+        {
+          "text": "الشحنات",
+          "start": 39.634,
+          "end": 40.081
+        },
+        {
+          "text": "من",
+          "start": 40.091,
+          "end": 40.203
+        },
+        {
+          "text": "ستة",
+          "start": 40.213,
+          "end": 40.508
+        }
+      ]
+    },
+    {
+      "id": "cap_23",
+      "start": 40.518,
+      "end": 41.606,
+      "text": "عشر إلى نحو تسعة",
+      "style": "subtitle",
+      "accent": "#34d399",
+      "words": [
+        {
+          "text": "عشر",
+          "start": 40.518,
+          "end": 40.782
+        },
+        {
+          "text": "إلى",
+          "start": 40.793,
+          "end": 40.986
+        },
+        {
+          "text": "نحو",
+          "start": 40.996,
+          "end": 41.219
+        },
+        {
+          "text": "تسعة",
+          "start": 41.23,
+          "end": 41.606
+        }
+      ]
+    },
+    {
+      "id": "cap_24",
+      "start": 41.616,
+      "end": 43.039,
+      "text": "ملايين برميل يومياً",
+      "style": "subtitle",
+      "accent": "#f87171",
+      "words": [
+        {
+          "text": "ملايين",
+          "start": 41.616,
+          "end": 42.053
+        },
+        {
+          "text": "برميل",
+          "start": 42.063,
+          "end": 42.439
+        },
+        {
+          "text": "يومياً",
+          "start": 42.449,
+          "end": 43.039
+        }
+      ]
+    },
+    {
+      "id": "cap_25",
+      "start": 43.74,
+      "end": 45.325,
+      "text": "هذه التوترات دفعت خام",
+      "style": "subtitle",
+      "accent": "#a78bfa",
+      "words": [
+        {
+          "text": "هذه",
+          "start": 43.74,
+          "end": 44.065
+        },
+        {
+          "text": "التوترات",
+          "start": 44.075,
+          "end": 44.685
+        },
+        {
+          "text": "دفعت",
+          "start": 44.695,
+          "end": 45.051
+        },
+        {
+          "text": "خام",
+          "start": 45.061,
+          "end": 45.325
+        }
+      ]
+    },
+    {
+      "id": "cap_26",
+      "start": 45.335,
+      "end": 47.083,
+      "text": "برنت لتجاوز خمسة وتسعين",
+      "style": "subtitle",
+      "accent": "#38bdf8",
+      "words": [
+        {
+          "text": "برنت",
+          "start": 45.335,
+          "end": 45.61
+        },
+        {
+          "text": "لتجاوز",
+          "start": 45.62,
+          "end": 46.169
+        },
+        {
+          "text": "خمسة",
+          "start": 46.179,
+          "end": 46.596
+        },
+        {
+          "text": "وتسعين",
+          "start": 46.606,
+          "end": 47.083
+        }
+      ]
+    },
+    {
+      "id": "cap_27",
+      "start": 47.093,
+      "end": 48.547,
+      "text": "دولاراً للبرميل في الأسواق",
+      "style": "subtitle",
+      "accent": "#fbbf24",
+      "words": [
+        {
+          "text": "دولاراً",
+          "start": 47.093,
+          "end": 47.531
+        },
+        {
+          "text": "للبرميل",
+          "start": 47.541,
+          "end": 48.049
+        },
+        {
+          "text": "في",
+          "start": 48.059,
+          "end": 48.12
+        },
+        {
+          "text": "الأسواق",
+          "start": 48.13,
+          "end": 48.547
+        }
+      ]
+    },
+    {
+      "id": "cap_28",
+      "start": 48.557,
+      "end": 49.136,
+      "text": "العالمية",
+      "style": "subtitle",
+      "accent": "#34d399",
+      "words": [
+        {
+          "text": "العالمية",
+          "start": 48.557,
+          "end": 49.136
+        }
+      ]
+    },
+    {
+      "id": "cap_29",
+      "start": 49.848,
+      "end": 51.646,
+      "text": "ومع استمرار الضغوط الإقليمية",
+      "style": "subtitle",
+      "accent": "#f87171",
+      "words": [
+        {
+          "text": "ومع",
+          "start": 49.848,
+          "end": 50.142
+        },
+        {
+          "text": "استمرار",
+          "start": 50.152,
+          "end": 50.579
+        },
+        {
+          "text": "الضغوط",
+          "start": 50.589,
+          "end": 50.935
+        },
+        {
+          "text": "الإقليمية",
+          "start": 50.945,
+          "end": 51.646
+        }
+      ]
+    },
+    {
+      "id": "cap_30",
+      "start": 51.829,
+      "end": 52.947,
+      "text": "يبقى أمن هذا المضيق",
+      "style": "subtitle",
+      "accent": "#a78bfa",
+      "words": [
+        {
+          "text": "يبقى",
+          "start": 51.829,
+          "end": 52.165
+        },
+        {
+          "text": "أمن",
+          "start": 52.175,
+          "end": 52.368
+        },
+        {
+          "text": "هذا",
+          "start": 52.378,
+          "end": 52.561
+        },
+        {
+          "text": "المضيق",
+          "start": 52.571,
+          "end": 52.947
+        }
+      ]
+    },
+    {
+      "id": "cap_31",
+      "start": 52.957,
+      "end": 55.061,
+      "text": "اختباراً حاسماً للاقتصاد العالمي",
+      "style": "subtitle",
+      "accent": "#38bdf8",
+      "words": [
+        {
+          "text": "اختباراً",
+          "start": 52.957,
+          "end": 53.445
+        },
+        {
+          "text": "حاسماً",
+          "start": 53.455,
+          "end": 53.892
+        },
+        {
+          "text": "للاقتصاد",
+          "start": 53.902,
+          "end": 54.441
+        },
+        {
+          "text": "العالمي",
+          "start": 54.451,
+          "end": 55.061
+        }
+      ]
+    },
+    {
+      "id": "cap_32",
+      "start": 55.772,
+      "end": 57.144,
+      "text": "اشترك الآن لمزيد من",
+      "style": "subtitle",
+      "accent": "#fbbf24",
+      "words": [
+        {
+          "text": "اشترك",
+          "start": 55.772,
+          "end": 56.189
+        },
+        {
+          "text": "الآن",
+          "start": 56.199,
+          "end": 56.474
+        },
+        {
+          "text": "لمزيد",
+          "start": 56.484,
+          "end": 57.012
+        },
+        {
+          "text": "من",
+          "start": 57.022,
+          "end": 57.144
+        }
+      ]
+    },
+    {
+      "id": "cap_33",
+      "start": 57.154,
+      "end": 58.974,
+      "text": "التحليلات ثلاثية الأبعاد",
+      "style": "subtitle",
+      "accent": "#34d399",
+      "words": [
+        {
+          "text": "التحليلات",
+          "start": 57.154,
+          "end": 57.774
+        },
+        {
+          "text": "ثلاثية",
+          "start": 57.785,
+          "end": 58.313
+        },
+        {
+          "text": "الأبعاد",
+          "start": 58.323,
+          "end": 58.974
+        }
+      ]
+    }
+  ],
+  "overlays": [
+    {
+      "id": "ov_33km",
+      "kind": "stat_card",
+      "start": 0.4,
+      "end": 6.61,
+      "value": "33 كم",
+      "title": "أضيق ممر نفطي استراتيجي في العالم",
       "accent": "#38bdf8"
     },
     {
-      "id": "c2",
-      "start": 6.33,
-      "end": 11.54,
-      "text": "مضيق هرمز: خُمس نفط العالم",
-      "style": "subtitle",
+      "id": "ov_20pct",
+      "kind": "stat_card",
+      "start": 6.71,
+      "end": 11.74,
+      "value": "20%",
+      "title": "من إمدادات النفط العالمية عبر مضيق هرمز",
       "accent": "#fbbf24"
     },
     {
-      "id": "c3",
-      "start": 11.73,
-      "end": 18.76,
-      "text": "تصعيد أمني قرب سواحل عُمان",
-      "style": "subtitle",
-      "accent": "#f87171"
-    },
-    {
-      "id": "c4",
-      "start": 18.95,
-      "end": 25.14,
-      "text": "تقارير UKMTO: مخاطر في الممر الجنوبي",
-      "style": "subtitle",
+      "id": "ov_ukmto",
+      "kind": "source_pill",
+      "start": 19.71,
+      "end": 37.879999999999995,
+      "title": "المصدر: UKMTO · تقارير الملاحة البحرية (نوفمبر–ديسمبر 2026)",
       "accent": "#38bdf8"
     },
     {
-      "id": "c5",
-      "start": 25.33,
-      "end": 31.61,
-      "text": "إبحار ليلي بلا تتبع تحت الحراسة",
-      "style": "subtitle",
-      "accent": "#a78bfa"
+      "id": "ov_drop",
+      "kind": "stat_card",
+      "start": 38.08,
+      "end": 45.24,
+      "value": "16M → 9M",
+      "title": "هبوط الشحنات اليومية (برميل/يوم)",
+      "accent": "#f87171"
     },
     {
-      "id": "c6",
-      "start": 31.8,
-      "end": 37.2,
-      "text": "نقل النفط من سفينة لأخرى قبالة عُمان",
-      "style": "subtitle",
-      "accent": "#34d399"
-    },
-    {
-      "id": "c7",
-      "start": 37.4,
-      "end": 43.41,
-      "text": "الشحنات تهبط من 16 إلى 9 ملايين برميل",
-      "style": "subtitle",
+      "id": "ov_vortexa",
+      "kind": "source_pill",
+      "start": 38.08,
+      "end": 50.95,
+      "title": "بيانات تتبّع الطاقة: Vortexa · Kpler",
       "accent": "#fbbf24"
     },
     {
-      "id": "c8",
-      "start": 43.61,
-      "end": 49.56,
-      "text": "خام برنت يتجاوز 95 دولاراً للبرميل",
-      "style": "subtitle",
-      "accent": "#f87171"
-    },
-    {
-      "id": "c9",
-      "start": 49.76,
-      "end": 55.43,
-      "text": "أمن المضيق: اختبار للاقتصاد العالمي",
-      "style": "subtitle",
-      "accent": "#38bdf8"
-    },
-    {
-      "id": "c10",
-      "start": 55.63,
-      "end": 59.3,
-      "text": "اشترك لأخبار 3D يومية",
-      "style": "hook",
-      "accent": "#34d399"
+      "id": "ov_brent",
+      "kind": "stat_card",
+      "start": 45.34,
+      "end": 50.85,
+      "value": "$95+",
+      "title": "سعر خام برنت للبرميل وسط التوترات",
+      "accent": "#fbbf24"
     }
   ]
 }
