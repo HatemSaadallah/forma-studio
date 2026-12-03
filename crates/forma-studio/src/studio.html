@@ -305,6 +305,7 @@
   .vtl-clip.shot { background: rgba(56, 189, 248, 0.24); border-color: rgba(56, 189, 248, 0.65); color: #bae6fd; }
   .vtl-clip.anim { background: rgba(167, 139, 250, 0.24); border-color: rgba(167, 139, 250, 0.65); color: #ddd6fe; }
   .vtl-clip.cap  { background: rgba(251, 191, 36, 0.22); border-color: rgba(251, 191, 36, 0.65); color: #fef08a; }
+  .vtl-clip.aud  { background: rgba(52, 211, 153, 0.22); border-color: rgba(52, 211, 153, 0.65); color: #a7f3d0; }
   .vtl-playhead {
     position: absolute; top: 0; bottom: 0; width: 2px; background: #f43f5e;
     pointer-events: none; z-index: 15; box-shadow: 0 0 8px rgba(244,63,94,0.85);
@@ -552,7 +553,9 @@
                 <div class="vtl-row"><div class="vtl-lbl">Camera Shots</div><div class="vtl-lane" id="laneShots"></div></div>
                 <div class="vtl-row"><div class="vtl-lbl">3D Motion</div><div class="vtl-lane" id="laneAnims"></div></div>
                 <div class="vtl-row"><div class="vtl-lbl">Captions</div><div class="vtl-lane" id="laneCaps"></div></div>
+                <div class="vtl-row"><div class="vtl-lbl">Voiceover</div><div class="vtl-lane" id="laneAudio"></div></div>
               </div>
+              <audio id="vidAudio" crossorigin="anonymous" preload="auto"></audio>
             </div>
           </div>
         </div>
@@ -1387,6 +1390,30 @@
     fillLane("laneShots", tl.shots, "shot", s => s.label || s.id);
     fillLane("laneAnims", tl.animations, "anim", a => `${a.target}:${a.action}`);
     fillLane("laneCaps", tl.captions, "cap", c => c.text);
+
+    // Voiceover audio lane + audio element sync
+    const audEl = document.getElementById("vidAudio");
+    const audLane = document.getElementById("laneAudio");
+    audLane.innerHTML = "";
+    if (tl.audio) {
+      const wantSrc = `/api/asset?path=${encodeURIComponent(tl.audio)}`;
+      if (!audEl.dataset.srcPath || audEl.dataset.srcPath !== tl.audio) {
+        audEl.dataset.srcPath = tl.audio;
+        audEl.src = wantSrc;
+      }
+      const div = document.createElement("div");
+      div.className = "vtl-clip aud";
+      div.style.left = "0%";
+      div.style.width = "100%";
+      div.textContent = `🔊 ${tl.audio}`;
+      audLane.appendChild(div);
+    } else {
+      audEl.dataset.srcPath = "";
+      audEl.removeAttribute("src");
+    }
+    const phA = document.createElement("div");
+    phA.className = "vtl-playhead"; phA.dataset.ph = "1";
+    audLane.appendChild(phA);
     updatePlayheadUI();
   }
 
@@ -1484,19 +1511,22 @@
       shortsCtx.fillText(bg.badge.toUpperCase(), W / 2, asp === "9:16" ? 90 : 48);
     }
 
-    // Kinetic word-by-word captions (HyperFrames / YouTube Shorts style!)
+    // Kinetic word-by-word captions (supports both LTR English and RTL Arabic!)
+    const hasArabic = (str) => /[\u0600-\u06FF]/.test(str || "");
     for (const cap of tl.captions || []) {
       if (t < cap.start || t > cap.end) continue;
       const words = (cap.text || "").trim().split(/\s+/).filter(Boolean);
       if (!words.length) continue;
+      const isRtl = Boolean(tl.rtl || hasArabic(cap.text));
       const cu = (t - cap.start) / Math.max(0.001, cap.end - cap.start);
       const activeIdx = Math.min(words.length - 1, Math.floor(cu * words.length));
       const isHook = cap.style === "hook";
-      const fontSize = isHook ? (asp === "9:16" ? 46 : 42) : (asp === "9:16" ? 38 : 34);
-      shortsCtx.font = `900 ${fontSize}px -apple-system, BlinkMacSystemFont, Inter, sans-serif`;
+      const fontSize = isHook ? (asp === "9:16" ? 44 : 40) : (asp === "9:16" ? 38 : 34);
+      shortsCtx.font = isRtl
+        ? `800 ${fontSize}px "Segoe UI", "Tahoma", "Arial", sans-serif`
+        : `900 ${fontSize}px -apple-system, BlinkMacSystemFont, Inter, sans-serif`;
 
-      // Wrap words into lines
-      const maxW = W - 90;
+      const maxW = W - 92;
       const lines = [];
       let cur = [];
       for (let i = 0; i < words.length; i++) {
@@ -1507,31 +1537,44 @@
       }
       if (cur.length) lines.push(cur);
 
-      const lineH = fontSize + 12;
+      const lineH = fontSize + 18;
       let startY = isHook
         ? (asp === "9:16" ? 168 : 108)
-        : (asp === "9:16" ? H - 255 - (lines.length - 1) * lineH : H - 115 - (lines.length - 1) * lineH);
+        : (asp === "9:16" ? H - 270 - (lines.length - 1) * lineH : H - 120 - (lines.length - 1) * lineH);
 
+      shortsCtx.direction = isRtl ? "rtl" : "ltr";
       for (const ln of lines) {
         const fullTxt = ln.map(x => x.w).join(" ");
         const totalW = shortsCtx.measureText(fullTxt).width;
-        let x = (W - totalW) * 0.5;
+        // Draw dark pill behind Arabic/subtitles for broadcast legibility
+        if (!isHook) {
+          shortsCtx.fillStyle = "rgba(6, 10, 20, 0.70)";
+          shortsCtx.beginPath();
+          shortsCtx.roundRect((W - totalW) * 0.5 - 22, startY - fontSize + 4, totalW + 44, fontSize + 16, 14);
+          shortsCtx.fill();
+        }
+        const spW = shortsCtx.measureText(" ").width;
+        let x = isRtl ? (W + totalW) * 0.5 : (W - totalW) * 0.5;
         for (const tok of ln) {
-          const wWidth = shortsCtx.measureText(tok.w + " ").width;
+          const wW = shortsCtx.measureText(tok.w).width;
+          const cx = isRtl ? (x - wW * 0.5) : (x + wW * 0.5);
           const isAct = tok.idx === activeIdx;
           shortsCtx.save();
-          shortsCtx.translate(x + wWidth * 0.45, startY);
-          if (isAct) shortsCtx.scale(1.10, 1.10);
+          shortsCtx.translate(cx, startY);
+          if (isAct) shortsCtx.scale(1.08, 1.08);
+          shortsCtx.textAlign = "center";
           shortsCtx.lineWidth = 8;
-          shortsCtx.strokeStyle = "rgba(4, 7, 14, 0.92)";
+          shortsCtx.lineJoin = "round";
+          shortsCtx.strokeStyle = "rgba(4, 7, 14, 0.94)";
           shortsCtx.strokeText(tok.w, 0, 0);
-          shortsCtx.fillStyle = isAct ? (cap.accent || "#38bdf8") : (tok.idx < activeIdx ? "#f8fafc" : "#cbd5e1");
+          shortsCtx.fillStyle = isAct ? (cap.accent || "#38bdf8") : (tok.idx < activeIdx ? "#ffffff" : "#d8e3f2");
           shortsCtx.fillText(tok.w, 0, 0);
           shortsCtx.restore();
-          x += wWidth;
+          x = isRtl ? (x - wW - spW) : (x + wW + spW);
         }
         startY += lineH;
       }
+      shortsCtx.direction = "ltr";
     }
 
     // Telemetry pill
@@ -1560,14 +1603,29 @@
     shortsCtx.fillRect(0, H - 6, W * (t / dur), 6);
   }
 
-  // Video Transport & Scrubbing Events
+  // Video Transport, Audio Sync, Scrubbing & Headless Seek API
+  let audioCtx = null, audioSrcNode = null, audioDest = null;
+  function syncAudioToPlayhead(forceSeek = false) {
+    const aud = document.getElementById("vidAudio");
+    if (!aud || !aud.dataset.srcPath) return;
+    if (forceSeek || Math.abs((aud.currentTime || 0) - videoState.t) > 0.25) {
+      try { aud.currentTime = Math.max(0, videoState.t); } catch (_) {}
+    }
+    if (videoState.playing && state.activeStage === "shorts" && !videoState.scrubbing) {
+      if (aud.paused) aud.play().catch(() => {});
+    } else if (!aud.paused) {
+      aud.pause();
+    }
+  }
+
   document.getElementById("btnVidPlay").addEventListener("click", () => {
     videoState.playing = !videoState.playing;
     videoState.lastFrameMs = performance.now();
     document.getElementById("btnVidPlay").textContent = videoState.playing ? "⏸ Pause" : "▶ Play";
+    syncAudioToPlayhead(true);
   });
   document.getElementById("btnVidReset").addEventListener("click", () => {
-    videoState.t = 0; updatePlayheadUI();
+    videoState.t = 0; updatePlayheadUI(); syncAudioToPlayhead(true);
   });
   document.getElementById("vidAspect").addEventListener("change", (e) => {
     videoState.aspect = e.target.value;
@@ -1579,8 +1637,9 @@
     const u = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
     videoState.t = u * Math.max(0.5, activeTimeline().duration || 10.0);
     updatePlayheadUI();
+    syncAudioToPlayhead(true);
   }
-  ["vtlRuler", "laneShots", "laneAnims", "laneCaps"].forEach(id => {
+  ["vtlRuler", "laneShots", "laneAnims", "laneCaps", "laneAudio"].forEach(id => {
     const el = document.getElementById(id);
     el.addEventListener("pointerdown", e => {
       videoState.scrubbing = true;
@@ -1588,8 +1647,17 @@
       scrubFromPointer(el, e.clientX);
     });
     el.addEventListener("pointermove", e => { if (videoState.scrubbing) scrubFromPointer(el, e.clientX); });
-    el.addEventListener("pointerup", () => { videoState.scrubbing = false; videoState.lastFrameMs = performance.now(); });
+    el.addEventListener("pointerup", () => { videoState.scrubbing = false; videoState.lastFrameMs = performance.now(); syncAudioToPlayhead(true); });
   });
+
+  // Expose deterministic seek hook for headless frame-accurate rendering (HyperFrames-style!)
+  window.__formaSeek = (tSec) => {
+    videoState.playing = false;
+    videoState.t = Number(tSec) || 0;
+    state.activeStage = "shorts";
+    renderVideoFrame(performance.now());
+    return shortsCanvas.toDataURL("image/png");
+  };
 
   document.getElementById("btnShortRecord").addEventListener("click", () => {
     const btn = document.getElementById("btnShortRecord");
@@ -1606,8 +1674,28 @@
     videoState.lastFrameMs = performance.now();
     document.getElementById("btnVidPlay").textContent = "⏸ Pause";
     videoState.chunks = [];
+
     const stream = shortsCanvas.captureStream(tl.fps || 30);
-    const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
+    // Mix synced voiceover audio track into the recorded video stream when available!
+    const aud = document.getElementById("vidAudio");
+    if (aud && aud.dataset.srcPath) {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          audioSrcNode = audioCtx.createMediaElementSource(aud);
+          audioDest = audioCtx.createMediaStreamDestination();
+          audioSrcNode.connect(audioDest);
+          audioSrcNode.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        for (const tr of audioDest.stream.getAudioTracks()) stream.addTrack(tr);
+      } catch (_) {}
+      syncAudioToPlayhead(true);
+    }
+
+    const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
+      ? "video/webm;codecs=vp9,opus"
+      : (MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm");
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
     rec.ondataavailable = (e) => { if (e.data.size > 0) videoState.chunks.push(e.data); };
     rec.onstop = () => {
@@ -1626,7 +1714,7 @@
     videoState.recorder = rec;
     btn.disabled = true;
     btn.textContent = `● Rendering ${dur.toFixed(0)}s...`;
-    st.textContent = `Rendering ${dur.toFixed(1)}s ${videoState.aspect} 3D video...`;
+    st.textContent = `Rendering ${dur.toFixed(1)}s ${videoState.aspect} 3D video + audio...`;
     rec.start();
   });
 
@@ -1637,6 +1725,7 @@
       renderWebGLToCurrentCanvas();
     } else if (gl && state.activeStage === "shorts") {
       renderVideoFrame(nowMs || performance.now());
+      syncAudioToPlayhead(false);
     }
     requestAnimationFrame(renderFrame);
   }
@@ -2300,7 +2389,14 @@
   // Boot
   initWebGL();
   connectSSE();
-  fetchState();
+  fetchState().then(() => {
+    const qp = new URLSearchParams(window.location.search);
+    if (qp.get("stage") === "shorts") switchStage("shorts");
+    if (qp.get("autoplay") === "0") {
+      videoState.playing = false;
+      document.getElementById("btnVidPlay").textContent = "▶ Play";
+    }
+  });
   requestAnimationFrame(renderFrame);
 })();
 </script>

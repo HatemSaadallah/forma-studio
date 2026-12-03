@@ -3,12 +3,14 @@
 **An agent-native 3D video generator, articulated 3D character & scene studio, and automated YouTube Shorts engine — built in Rust on top of the pure-Rust Forma 3D kernel.**
 
 <p align="center">
-  <img src="assets/studio_character_short_demo.png" alt="Forma-Bot articulated 3D character host and gyroscopic quantum core" width="48%" />
-  <img src="assets/studio_tube_dac_demo.png" alt="Hi-Fi Vacuum-Tube DAC Amp generated in 29.6 ms" width="48%" />
+  <img src="assets/studio_arabic_short_frame.png" alt="60-second Arabic 3D YouTube Short with RTL kinetic captions and Strait of Hormuz 3D newsroom" width="27%" />
+  <img src="assets/studio_character_short_demo.png" alt="Forma-Bot articulated 3D character host and gyroscopic quantum core" width="35%" />
+  <img src="assets/studio_tube_dac_demo.png" alt="Hi-Fi Vacuum-Tube DAC Amp generated in 29.6 ms" width="35%" />
 </p>
 
-> **Left (`demo-short/`):** 12-second animated 9:16 YouTube Short featuring **Forma-Bot** (7-part rigged 3D character host) presenting a hovering gyroscopic Quantum Core on an illuminated stage — `wave`, `talk`, `point_right`, `celebrate`, spinning rings, cutaway close-up, and word-by-word kinetic captions driven entirely by `timeline.json`.  
-> **Right (`demo-studio/`):** 10-part parametric Vacuum-Tube DAC Amp generated in **29.6 ms** with 6 live sliders and verified `1.06 mm` tube-to-cage clearance.
+> **Left (`demo-arabic-short/`):** 59.5-second **1080×1920 Arabic 3D YouTube Short** with neural Arabic voiceover (`ar-SA-HamedNeural`), RTL word-by-word kinetic captions, articulated 3D news anchor, and animated Strait of Hormuz diorama (sailing tankers + rising 3D market pillars).  
+> **Center (`demo-short/`):** 12-second animated 9:16 YouTube Short featuring **Forma-Bot** (7-part rigged 3D presenter) and hovering gyroscopic Quantum Core driven by `timeline.json`.  
+> **Right (`demo-studio/`):** 10-part parametric Vacuum-Tube DAC Amp generated in **29.6 ms** with 6 live sliders.
 
 ---
 
@@ -58,9 +60,19 @@ The built-in Rust AI Director has full tools for both **3D geometry** (`write_fi
   --prompt "Add a second shot where Forma-Bot walks forward, points at a copper loft duct, and slices it open with high-energy YouTube Shorts captions"
 ```
 
-### 3. Headless Batch Shorts Rendering (`forma-studio shorts`)
+### 3. Headless Frame-Accurate MP4 Rendering + Arabic Voiceover (`scripts/render_video.py`)
 
-Generate deterministic vertical frame sequences + jump-cut shots + `storyboard.json` (and auto-compile MP4 via `ffmpeg` if installed):
+Render any `forma-studio` project (including articulated characters, synced `.mp3` voiceovers, and RTL Arabic word-by-word kinetic captions) deterministically to a broadcast **1080×1920 MP4** via headless Chrome + FFmpeg — zero frame drops:
+
+```bash
+# Preview the included 60-second Arabic Strait of Hormuz 3D News Short with live audio sync
+./target/release/forma-studio preview ./demo-arabic-short
+
+# Or render a deterministic 1080x1920 MP4 directly (with synced Arabic neural voiceover baked in)
+python scripts/render_video.py ./demo-arabic-short ./demo-arabic-short/dist/hormuz_arabic_short_60s.mp4 24
+```
+
+You can also use the zero-GPU CLI batch exporter for parametric morph PNG sequences:
 
 ```bash
 ./target/release/forma-studio shorts ./demo-studio \

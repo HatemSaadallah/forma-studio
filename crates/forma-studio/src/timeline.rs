@@ -17,6 +17,12 @@ pub struct TimelineDoc {
     pub fps: u32,
     #[serde(default = "default_duration")]
     pub duration: f64,
+    /// Optional relative path to voiceover/music track (e.g. "assets/voiceover.mp3")
+    #[serde(default)]
+    pub audio: Option<String>,
+    /// Right-to-left text direction for Arabic/Hebrew kinetic captions
+    #[serde(default)]
+    pub rtl: bool,
     #[serde(default)]
     pub background: BackgroundStyle,
     /// Hierarchical parent-child rig definitions (characters, articulated arms/heads, nested props)
@@ -200,6 +206,8 @@ impl Default for TimelineDoc {
             aspect: "9:16".into(),
             fps: 30,
             duration: 10.0,
+            audio: None,
+            rtl: false,
             background: BackgroundStyle::default(),
             rig: Vec::new(),
             shots: vec![

@@ -375,6 +375,37 @@ fn handle_connection(mut stream: TcpStream, state: Arc<StudioState>) {
                 Err(e) => write_json(&mut stream, "404 Not Found", &json!({ "error": e })),
             }
         }
+        ("GET", "/api/asset") => {
+            let Some(rel) = req.query.get("path") else {
+                write_json(&mut stream, "400 Bad Request", &json!({ "error": "missing path" }));
+                return;
+            };
+            match safe_project_path(&state.root, rel)
+                .and_then(|p| fs::read(&p).map_err(|e| e.to_string()))
+            {
+                Ok(bytes) => {
+                    let ext = Path::new(rel)
+                        .extension()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("")
+                        .to_lowercase();
+                    let mime = match ext.as_str() {
+                        "mp3" => "audio/mpeg",
+                        "wav" => "audio/wav",
+                        "ogg" => "audio/ogg",
+                        "m4a" => "audio/mp4",
+                        "png" => "image/png",
+                        "jpg" | "jpeg" => "image/jpeg",
+                        "svg" => "image/svg+xml",
+                        "mp4" => "video/mp4",
+                        "webm" => "video/webm",
+                        _ => "application/octet-stream",
+                    };
+                    write_response(&mut stream, "200 OK", mime, &bytes, &[]);
+                }
+                Err(e) => write_json(&mut stream, "404 Not Found", &json!({ "error": e })),
+            }
+        }
         ("POST", "/api/file") => {
             let body: Value = match serde_json::from_slice(&req.body) {
                 Ok(v) => v,

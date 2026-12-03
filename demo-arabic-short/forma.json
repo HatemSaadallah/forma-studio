@@ -1,0 +1,39 @@
+{
+  "name": "hormuz_arabic_short_60s",
+  "description": "60-second Arabic 3D YouTube Short with neural Arabic voiceover covering late-2026 Strait of Hormuz maritime & energy market developments",
+  "unit": "mm",
+  "entry": "assembly.forma",
+  "params": {
+    "anchor_x": {
+      "value": -52.0,
+      "min": -70.0,
+      "max": -30.0,
+      "step": 2.0,
+      "label": "Anchor X Pos (mm)",
+      "description": "Horizontal position of the 3D news anchor"
+    },
+    "map_x": {
+      "value": 28.0,
+      "min": 10.0,
+      "max": 55.0,
+      "step": 2.0,
+      "label": "Hormuz Map X Pos (mm)",
+      "description": "Horizontal center of the 3D Strait of Hormuz hologram table"
+    },
+    "bar_h": {
+      "value": 36.0,
+      "min": 20.0,
+      "max": 54.0,
+      "step": 2.0,
+      "label": "Brent Price Pillar Height (mm)",
+      "description": "Height of the 3D Brent crude $95+ data pillar"
+    }
+  },
+  "exports": [
+    "glb",
+    "step",
+    "3mf",
+    "svg",
+    "png"
+  ]
+}

@@ -1,0 +1,5 @@
+# 60-Second Arabic Broadcast 3D Short — Strait of Hormuz & Global Energy
+@include "parts/newsroom.forma"
+@include "parts/anchor.forma"
+@include "parts/hormuz_map.forma"
+@include "parts/infographics.forma"

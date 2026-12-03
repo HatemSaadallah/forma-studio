@@ -1,0 +1,49 @@
+# 3D Strait of Hormuz Relief Diorama + Two Animated 3D Oil Tanker Ships
+
+# Deep sapphire ocean channel disk resting on the holographic podium
+hormuz_water = cyl(49.0, 3.0, segs=40, at=({{map_x}}, -2.0, 0.0), z0=23.5)
+  | mat("gulf_ocean", color=(0.06, 0.28, 0.48), metallic=0.28, roughness=0.18)
+
+# Northern coastline massif curving down toward the narrow 33km strait
+coast_north = extrude2d([
+    (-34.0, 28.0),
+    ( 34.0, 28.0),
+    ( 38.0,  8.0),
+    ( 16.0, 12.0),
+    (  2.0,  8.0),
+    (-14.0, 14.0),
+    (-36.0, 10.0)
+  ], 26.0, 34.0)
+  | move({{map_x}}, -2.0, 0.0)
+  | mat("desert_sand", color=(0.76, 0.62, 0.42), metallic=0.06, roughness=0.72)
+
+# Southern Musandam peninsula & Oman coastline jutting northward into the chokepoint
+coast_south = extrude2d([
+    (-36.0, -28.0),
+    ( 36.0, -28.0),
+    ( 32.0, -16.0),
+    ( 12.0, -14.0),
+    (  2.0,  -3.0),
+    ( -6.0,  -8.0),
+    (-22.0, -18.0)
+  ], 26.0, 33.0)
+  | move({{map_x}}, -2.0, 0.0)
+  | mat("oman_ochre", color=(0.82, 0.66, 0.40), metallic=0.08, roughness=0.68)
+
+# Detailed 3D Oil Tanker #1 (crimson hull + white bridge superstructure)
+_hull_1 = box(16.0, 5.2, 3.4, z0=26.2) | bevel(vertical, 1.4, segs=2)
+_bridge_1 = box(3.6, 4.4, 4.2, at=(-5.0, 0.0, 0.0), z0=29.2)
+_deck_1 = cyl(0.9, 10.0, segs=12, axis=x, at=(1.5, 0.0, 30.0))
+tanker_1 = _hull_1
+  | add(_bridge_1)
+  | add(_deck_1)
+  | move({{map_x}} - 22.0, -3.0, 0.0)
+  | mat("tanker_red", color=(0.84, 0.24, 0.22), metallic=0.45, roughness=0.35)
+
+# Detailed 3D Oil Tanker #2 (navy/amber LNG & STS transfer vessel off Oman)
+_hull_2 = box(15.0, 5.0, 3.4, z0=26.2) | bevel(vertical, 1.4, segs=2)
+_bridge_2 = box(3.4, 4.2, 4.0, at=(4.8, 0.0, 0.0), z0=29.2)
+tanker_2 = _hull_2
+  | add(_bridge_2)
+  | move({{map_x}} + 22.0, -10.0, 0.0)
+  | mat("tanker_gold", color=(0.92, 0.72, 0.24), metallic=0.52, roughness=0.32)

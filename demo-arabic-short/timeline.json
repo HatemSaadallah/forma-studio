@@ -1,0 +1,708 @@
+{
+  "title": "مضيق هرمز — الممر الذي يهز أسواق الطاقة (2026)",
+  "aspect": "9:16",
+  "fps": 24,
+  "duration": 59.46,
+  "audio": "assets/voiceover.mp3",
+  "rtl": true,
+  "background": {
+    "top_color": "#091224",
+    "bottom_color": "#04070f",
+    "badge": "عاجل · تحليل ثلاثي الأبعاد",
+    "show_telemetry": true
+  },
+  "rig": [
+    {
+      "part": "anchor_torso",
+      "parent": null,
+      "pivot": [
+        -52.0,
+        4.0,
+        26.0
+      ],
+      "role": "torso"
+    },
+    {
+      "part": "anchor_tie",
+      "parent": "anchor_torso",
+      "pivot": [
+        -52.0,
+        4.0,
+        26.0
+      ],
+      "role": "torso_detail"
+    },
+    {
+      "part": "anchor_head",
+      "parent": "anchor_torso",
+      "pivot": [
+        -52.0,
+        4.0,
+        64.0
+      ],
+      "role": "head"
+    },
+    {
+      "part": "anchor_visor",
+      "parent": "anchor_head",
+      "pivot": [
+        -52.0,
+        4.0,
+        64.0
+      ],
+      "role": "visor"
+    },
+    {
+      "part": "anchor_arm_l",
+      "parent": "anchor_torso",
+      "pivot": [
+        -74.0,
+        4.0,
+        56.0
+      ],
+      "role": "arm_l"
+    },
+    {
+      "part": "anchor_arm_r",
+      "parent": "anchor_torso",
+      "pivot": [
+        -30.0,
+        4.0,
+        56.0
+      ],
+      "role": "arm_r"
+    },
+    {
+      "part": "anchor_leg_l",
+      "parent": null,
+      "pivot": [
+        -61.0,
+        4.0,
+        26.0
+      ],
+      "role": "leg_l"
+    },
+    {
+      "part": "anchor_leg_r",
+      "parent": null,
+      "pivot": [
+        -43.0,
+        4.0,
+        26.0
+      ],
+      "role": "leg_r"
+    },
+    {
+      "part": "oil_barrel",
+      "parent": null,
+      "pivot": [
+        28.0,
+        2.0,
+        61.0
+      ],
+      "role": "prop"
+    },
+    {
+      "part": "alert_ring",
+      "parent": "oil_barrel",
+      "pivot": [
+        28.0,
+        2.0,
+        61.0
+      ],
+      "role": "prop"
+    },
+    {
+      "part": "tanker_1",
+      "parent": null,
+      "pivot": [
+        6.0,
+        -3.0,
+        28.0
+      ],
+      "role": "prop"
+    },
+    {
+      "part": "tanker_2",
+      "parent": null,
+      "pivot": [
+        50.0,
+        -10.0,
+        28.0
+      ],
+      "role": "prop"
+    },
+    {
+      "part": "bar_16m",
+      "parent": null,
+      "pivot": [
+        12.0,
+        30.0,
+        26.5
+      ],
+      "role": "prop"
+    },
+    {
+      "part": "bar_9m",
+      "parent": null,
+      "pivot": [
+        28.0,
+        30.0,
+        26.5
+      ],
+      "role": "prop"
+    },
+    {
+      "part": "bar_brent",
+      "parent": null,
+      "pivot": [
+        44.0,
+        30.0,
+        26.5
+      ],
+      "role": "prop"
+    }
+  ],
+  "shots": [
+    {
+      "id": "s1_hook",
+      "label": "1. Anchor Hook",
+      "start": 0.0,
+      "end": 6.23,
+      "target": [
+        -52.0,
+        4.0,
+        56.0
+      ],
+      "target_end": [
+        -46.0,
+        4.0,
+        54.0
+      ],
+      "yaw_from": -1.85,
+      "yaw_to": -1.48,
+      "pitch_from": 0.14,
+      "pitch_to": 0.2,
+      "dist_from": 190.0,
+      "dist_to": 215.0,
+      "clip_axis": "none",
+      "clip_from": 1.0,
+      "clip_to": 1.0,
+      "easing": "easeInOut"
+    },
+    {
+      "id": "s2_wide_reveal",
+      "label": "2. Studio + Hormuz Reveal",
+      "start": 6.23,
+      "end": 11.63,
+      "target": [
+        -16.0,
+        2.0,
+        44.0
+      ],
+      "target_end": [
+        8.0,
+        0.0,
+        42.0
+      ],
+      "yaw_from": -1.48,
+      "yaw_to": -1.18,
+      "pitch_from": 0.24,
+      "pitch_to": 0.42,
+      "dist_from": 295.0,
+      "dist_to": 260.0,
+      "clip_axis": "none",
+      "clip_from": 1.0,
+      "clip_to": 1.0,
+      "easing": "easeInOut"
+    },
+    {
+      "id": "s3_strait_top",
+      "label": "3. Chokepoint Overhead",
+      "start": 11.63,
+      "end": 18.86,
+      "target": [
+        28.0,
+        -2.0,
+        32.0
+      ],
+      "target_end": [
+        28.0,
+        -2.0,
+        32.0
+      ],
+      "yaw_from": -1.45,
+      "yaw_to": -0.85,
+      "pitch_from": 0.92,
+      "pitch_to": 1.15,
+      "dist_from": 185.0,
+      "dist_to": 158.0,
+      "clip_axis": "none",
+      "clip_from": 1.0,
+      "clip_to": 1.0,
+      "easing": "easeInOut"
+    },
+    {
+      "id": "s4_southern_corridor",
+      "label": "4. Southern Corridor Risk",
+      "start": 18.86,
+      "end": 25.23,
+      "target": [
+        22.0,
+        -4.0,
+        36.0
+      ],
+      "target_end": [
+        30.0,
+        -4.0,
+        38.0
+      ],
+      "yaw_from": -2.05,
+      "yaw_to": -1.15,
+      "pitch_from": 0.36,
+      "pitch_to": 0.48,
+      "dist_from": 162.0,
+      "dist_to": 148.0,
+      "clip_axis": "none",
+      "clip_from": 1.0,
+      "clip_to": 1.0,
+      "easing": "easeInOut"
+    },
+    {
+      "id": "s5_dark_shipping",
+      "label": "5. Night Tanker Transit",
+      "start": 25.23,
+      "end": 31.7,
+      "target": [
+        24.0,
+        -3.0,
+        30.0
+      ],
+      "target_end": [
+        40.0,
+        -6.0,
+        30.0
+      ],
+      "yaw_from": -1.15,
+      "yaw_to": -0.4,
+      "pitch_from": 0.42,
+      "pitch_to": 0.3,
+      "dist_from": 145.0,
+      "dist_to": 135.0,
+      "clip_axis": "none",
+      "clip_from": 1.0,
+      "clip_to": 1.0,
+      "easing": "linear"
+    },
+    {
+      "id": "s6_sts_transfer",
+      "label": "6. Ship-to-Ship Oman",
+      "start": 31.7,
+      "end": 37.3,
+      "target": [
+        46.0,
+        -8.0,
+        30.0
+      ],
+      "target_end": [
+        48.0,
+        -8.0,
+        30.0
+      ],
+      "yaw_from": -0.6,
+      "yaw_to": 0.35,
+      "pitch_from": 0.55,
+      "pitch_to": 0.68,
+      "dist_from": 130.0,
+      "dist_to": 122.0,
+      "clip_axis": "none",
+      "clip_from": 1.0,
+      "clip_to": 1.0,
+      "easing": "easeInOut"
+    },
+    {
+      "id": "s7_volume_drop",
+      "label": "7. 16M -> 9M Bar Chart",
+      "start": 37.3,
+      "end": 43.51,
+      "target": [
+        24.0,
+        26.0,
+        44.0
+      ],
+      "target_end": [
+        28.0,
+        26.0,
+        46.0
+      ],
+      "yaw_from": -1.85,
+      "yaw_to": -1.35,
+      "pitch_from": 0.24,
+      "pitch_to": 0.3,
+      "dist_from": 158.0,
+      "dist_to": 148.0,
+      "clip_axis": "none",
+      "clip_from": 1.0,
+      "clip_to": 1.0,
+      "easing": "easeInOut"
+    },
+    {
+      "id": "s8_brent_95",
+      "label": "8. Brent $95+ Spike",
+      "start": 43.51,
+      "end": 49.66,
+      "target": [
+        34.0,
+        14.0,
+        50.0
+      ],
+      "target_end": [
+        28.0,
+        8.0,
+        48.0
+      ],
+      "yaw_from": -1.25,
+      "yaw_to": -0.55,
+      "pitch_from": 0.28,
+      "pitch_to": 0.42,
+      "dist_from": 165.0,
+      "dist_to": 182.0,
+      "clip_axis": "none",
+      "clip_from": 1.0,
+      "clip_to": 1.0,
+      "easing": "easeInOut"
+    },
+    {
+      "id": "s9_anchor_analysis",
+      "label": "9. Anchor Strategic Takeaway",
+      "start": 49.66,
+      "end": 55.53,
+      "target": [
+        -22.0,
+        2.0,
+        48.0
+      ],
+      "target_end": [
+        -8.0,
+        2.0,
+        46.0
+      ],
+      "yaw_from": -1.78,
+      "yaw_to": -1.42,
+      "pitch_from": 0.22,
+      "pitch_to": 0.28,
+      "dist_from": 270.0,
+      "dist_to": 300.0,
+      "clip_axis": "none",
+      "clip_from": 1.0,
+      "clip_to": 1.0,
+      "easing": "easeInOut"
+    },
+    {
+      "id": "s10_outro",
+      "label": "10. Subscribe Outro",
+      "start": 55.53,
+      "end": 59.46,
+      "target": [
+        -10.0,
+        0.0,
+        46.0
+      ],
+      "target_end": [
+        -10.0,
+        0.0,
+        50.0
+      ],
+      "yaw_from": -1.42,
+      "yaw_to": -0.95,
+      "pitch_from": 0.28,
+      "pitch_to": 0.36,
+      "dist_from": 300.0,
+      "dist_to": 330.0,
+      "clip_axis": "none",
+      "clip_from": 1.0,
+      "clip_to": 1.0,
+      "easing": "easeOut"
+    }
+  ],
+  "animations": [
+    {
+      "id": "a_idle",
+      "target": "anchor",
+      "action": "idle",
+      "start": 0.0,
+      "end": 59.46,
+      "intensity": 0.9
+    },
+    {
+      "id": "a_wave_in",
+      "target": "anchor",
+      "action": "wave",
+      "start": 0.0,
+      "end": 2.6,
+      "intensity": 0.9
+    },
+    {
+      "id": "a_talk_1",
+      "target": "anchor",
+      "action": "talk",
+      "start": 2.4,
+      "end": 11.63,
+      "intensity": 1.0
+    },
+    {
+      "id": "a_point_map",
+      "target": "anchor",
+      "action": "point_right",
+      "start": 6.23,
+      "end": 11.63,
+      "intensity": 1.0
+    },
+    {
+      "id": "a_talk_2",
+      "target": "anchor",
+      "action": "talk",
+      "start": 11.63,
+      "end": 49.66,
+      "intensity": 0.95
+    },
+    {
+      "id": "a_point_data",
+      "target": "anchor",
+      "action": "point_right",
+      "start": 37.3,
+      "end": 49.66,
+      "intensity": 0.9
+    },
+    {
+      "id": "a_talk_3",
+      "target": "anchor",
+      "action": "talk",
+      "start": 49.66,
+      "end": 55.53,
+      "intensity": 1.05
+    },
+    {
+      "id": "a_nod",
+      "target": "anchor",
+      "action": "nod",
+      "start": 49.66,
+      "end": 55.53,
+      "intensity": 0.9
+    },
+    {
+      "id": "a_wave_out",
+      "target": "anchor",
+      "action": "wave",
+      "start": 55.53,
+      "end": 59.46,
+      "intensity": 1.0
+    },
+    {
+      "id": "p_barrel_hover",
+      "target": "oil_barrel",
+      "action": "hover",
+      "start": 0.0,
+      "end": 59.46,
+      "intensity": 0.9
+    },
+    {
+      "id": "p_halo_spin",
+      "target": "alert_ring",
+      "action": "spin",
+      "start": 0.0,
+      "end": 59.46,
+      "intensity": 1.1
+    },
+    {
+      "id": "p_tanker1_sail",
+      "target": "tanker_1",
+      "action": "keyframe",
+      "start": 6.23,
+      "end": 31.7,
+      "intensity": 1.0,
+      "pos_from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pos_to": [
+        36.0,
+        2.0,
+        0.0
+      ],
+      "rot_deg_from": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "rot_deg_to": [
+        0.0,
+        0.0,
+        -14.0
+      ]
+    },
+    {
+      "id": "p_tanker1_sts",
+      "target": "tanker_1",
+      "action": "keyframe",
+      "start": 31.7,
+      "end": 59.46,
+      "intensity": 1.0,
+      "pos_from": [
+        36.0,
+        2.0,
+        0.0
+      ],
+      "pos_to": [
+        41.0,
+        -2.0,
+        0.0
+      ],
+      "rot_deg_from": [
+        0.0,
+        0.0,
+        -14.0
+      ],
+      "rot_deg_to": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "p_tanker2_bob",
+      "target": "tanker_2",
+      "action": "keyframe",
+      "start": 31.7,
+      "end": 59.46,
+      "intensity": 1.0,
+      "pos_from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pos_to": [
+        -3.0,
+        1.5,
+        0.0
+      ],
+      "rot_deg_from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rot_deg_to": [
+        0.0,
+        0.0,
+        2.0
+      ]
+    },
+    {
+      "id": "p_bar16_pop",
+      "target": "bar_16m",
+      "action": "pop_in",
+      "start": 37.3,
+      "end": 38.3,
+      "intensity": 1.0
+    },
+    {
+      "id": "p_bar9_pop",
+      "target": "bar_9m",
+      "action": "pop_in",
+      "start": 39.099999999999994,
+      "end": 40.099999999999994,
+      "intensity": 1.0
+    },
+    {
+      "id": "p_brent_pop",
+      "target": "bar_brent",
+      "action": "pop_in",
+      "start": 43.51,
+      "end": 44.71,
+      "intensity": 1.0
+    }
+  ],
+  "captions": [
+    {
+      "id": "c1",
+      "start": 0.18,
+      "end": 6.13,
+      "text": "ممر بعرض 33 كم يهزّ العالم!",
+      "style": "hook",
+      "accent": "#38bdf8"
+    },
+    {
+      "id": "c2",
+      "start": 6.33,
+      "end": 11.54,
+      "text": "مضيق هرمز: خُمس نفط العالم",
+      "style": "subtitle",
+      "accent": "#fbbf24"
+    },
+    {
+      "id": "c3",
+      "start": 11.73,
+      "end": 18.76,
+      "text": "تصعيد أمني قرب سواحل عُمان",
+      "style": "subtitle",
+      "accent": "#f87171"
+    },
+    {
+      "id": "c4",
+      "start": 18.95,
+      "end": 25.14,
+      "text": "تقارير UKMTO: مخاطر في الممر الجنوبي",
+      "style": "subtitle",
+      "accent": "#38bdf8"
+    },
+    {
+      "id": "c5",
+      "start": 25.33,
+      "end": 31.61,
+      "text": "إبحار ليلي بلا تتبع تحت الحراسة",
+      "style": "subtitle",
+      "accent": "#a78bfa"
+    },
+    {
+      "id": "c6",
+      "start": 31.8,
+      "end": 37.2,
+      "text": "نقل النفط من سفينة لأخرى قبالة عُمان",
+      "style": "subtitle",
+      "accent": "#34d399"
+    },
+    {
+      "id": "c7",
+      "start": 37.4,
+      "end": 43.41,
+      "text": "الشحنات تهبط من 16 إلى 9 ملايين برميل",
+      "style": "subtitle",
+      "accent": "#fbbf24"
+    },
+    {
+      "id": "c8",
+      "start": 43.61,
+      "end": 49.56,
+      "text": "خام برنت يتجاوز 95 دولاراً للبرميل",
+      "style": "subtitle",
+      "accent": "#f87171"
+    },
+    {
+      "id": "c9",
+      "start": 49.76,
+      "end": 55.43,
+      "text": "أمن المضيق: اختبار للاقتصاد العالمي",
+      "style": "subtitle",
+      "accent": "#38bdf8"
+    },
+    {
+      "id": "c10",
+      "start": 55.63,
+      "end": 59.3,
+      "text": "اشترك لأخبار 3D يومية",
+      "style": "hook",
+      "accent": "#34d399"
+    }
+  ]
+}
