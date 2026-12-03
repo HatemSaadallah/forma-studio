@@ -6,6 +6,7 @@ members = [
     "crates/forma-cli",
     "crates/forma-mcp",
     "crates/forma-server",
+    "crates/forma-studio",
     "crates/forma-wasm",
 ]
 default-members = [

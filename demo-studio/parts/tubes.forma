@@ -1,0 +1,38 @@
+# Dual vacuum tubes: brass socket collars + lathe-revolved amber glass envelopes + brass protective roll cages
+
+# Machined brass socket rings with chamfered rims
+_collar_one = cyl(15.5, 8.0, segs=32, z0=6.0 + {{chassis_h}} - 1.5)
+  | cut(cyl(11.8, 16.0, segs=28, z0=6.0 + {{chassis_h}} - 4.0))
+
+tube_collars = _collar_one
+  | move(-{{chassis_w}} * 0.23, -{{chassis_d}} * 0.14, 0)
+  | add(_collar_one, at=( {{chassis_w}} * 0.23, -{{chassis_d}} * 0.14, 0))
+  | mat("machined_brass", color=(0.86, 0.69, 0.35), metallic=0.90, roughness=0.22)
+
+# Contoured vacuum tube envelope (revolve profile with classic glass shoulder + exhaust tip)
+_tube_one = revolve([
+    (0.0,  0.0),
+    (11.4, 0.0),
+    (11.4, {{tube_h}} * 0.72),
+    (10.5, {{tube_h}} * 0.82),
+    (8.0,  {{tube_h}} * 0.90),
+    (4.0,  {{tube_h}} * 0.95),
+    (1.8,  {{tube_h}} * 0.98),
+    (0.0,  {{tube_h}})
+  ], segs=32)
+  | align_z0(6.0 + {{chassis_h}} - 2.0)
+
+tubes = _tube_one
+  | move(-{{chassis_w}} * 0.23, -{{chassis_d}} * 0.14, 0)
+  | add(_tube_one, at=( {{chassis_w}} * 0.23, -{{chassis_d}} * 0.14, 0))
+  | mat("amber_glass", color=(0.96, 0.62, 0.22), metallic=0.15, roughness=0.12)
+
+# Protective crossed brass roll-bar hoops arching over each vacuum tube with positive clearance
+_hoop_x = arc_tube(center=(0, 0, 6.0 + {{chassis_h}} - 1.0), rx=18.5, rz={{tube_h}} + 11.0, start=0, end=180, r=2.0)
+_hoop_y = _hoop_x | rot(0, 0, 90)
+_cage_one = _hoop_x | add(_hoop_y)
+
+tube_cages = _cage_one
+  | move(-{{chassis_w}} * 0.23, -{{chassis_d}} * 0.14, 0)
+  | add(_cage_one, at=( {{chassis_w}} * 0.23, -{{chassis_d}} * 0.14, 0))
+  | mat("warm_brass", color=(0.88, 0.72, 0.38), metallic=0.92, roughness=0.20)

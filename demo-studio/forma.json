@@ -1,0 +1,63 @@
+{
+  "name": "tube_dac_amp",
+  "description": "Hi-Fi Desktop Vacuum-Tube DAC & Headphone Amplifier — multi-part parametric industrial design",
+  "unit": "mm",
+  "entry": "assembly.forma",
+  "params": {
+    "chassis_w": {
+      "value": 168.0,
+      "min": 130.0,
+      "max": 220.0,
+      "step": 2.0,
+      "label": "Chassis Width (mm)",
+      "description": "Overall X width of the machined aluminum deck"
+    },
+    "chassis_d": {
+      "value": 124.0,
+      "min": 96.0,
+      "max": 160.0,
+      "step": 2.0,
+      "label": "Chassis Depth (mm)",
+      "description": "Overall Y front-to-back depth"
+    },
+    "chassis_h": {
+      "value": 34.0,
+      "min": 24.0,
+      "max": 52.0,
+      "step": 1.0,
+      "label": "Deck Height (mm)",
+      "description": "Main chassis height above isolation feet"
+    },
+    "bevel_r": {
+      "value": 7.0,
+      "min": 2.0,
+      "max": 14.0,
+      "step": 0.5,
+      "label": "Corner Bevel (mm)",
+      "description": "Vertical chamfer radius on chassis and transformer"
+    },
+    "tube_h": {
+      "value": 56.0,
+      "min": 38.0,
+      "max": 82.0,
+      "step": 2.0,
+      "label": "Vacuum Tube Height (mm)",
+      "description": "Height of the dual contoured glass tubes"
+    },
+    "knob_r": {
+      "value": 13.5,
+      "min": 9.0,
+      "max": 18.0,
+      "step": 0.5,
+      "label": "Volume Knob Radius (mm)",
+      "description": "Radius of the front machined rotary volume dial"
+    }
+  },
+  "exports": [
+    "glb",
+    "step",
+    "3mf",
+    "svg",
+    "png"
+  ]
+}

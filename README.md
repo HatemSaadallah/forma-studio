@@ -1,182 +1,166 @@
-# Forma
+# Forma Studio
 
-**A ~1.7 MB native / ~0.8 MB WASM pure-Rust headless 3D polyhedral modeling engine built for AI agents — CLI, WASM, and MCP server.**
+**An agent-native, HyperFrames-style 3D modeling studio, autonomous Rust AI agent, and 9:16 YouTube Shorts 3D content engine — powered by the pure-Rust Forma CAD kernel.**
 
 <p align="center">
-  <img src="assets/readme_hero.png" alt="Forma — Pure-Rust Rewrite of Headless Blender for AI Agents" width="100%" />
+  <img src="assets/studio_tube_dac_demo.png" alt="Hi-Fi Vacuum-Tube DAC Amp generated in 29.6 ms with Forma Studio" width="82%" />
 </p>
 
-Forma replaces headless Blender's 3D mesh modeling, boolean, and studio-preview workflow for AI agents with a single pure-Rust binary—trading the 953 MB desktop stack and brittle `bpy` scripting for a compact declarative pipe language (`Forma-Pipe`), semantic edge/face selectors, strict-by-default manifold CSG booleans, transactional snapshots, and a built-in zero-GPU studio renderer.
-
-| Metric | Stock Headless Blender 5.3 (`bpy`) | **Forma** | Improvement |
-|---|---:|---:|---:|
-| **Cold-Start Eval + GLB Export** | 1,306.8 ms | **16.9 ms** (`5.4 ms` batch flange) | **~77×–89× faster** |
-| **Completion Tokens (12-model avg)** | 294,661 total | **84,551 total** | **3.49× fewer** (up to **15.5×**) |
-| **Pass Rate (12 models / 10 labs)** | 79.1% (`bpy`) | **95.5% – 100%** | **+16.4 pp** |
-| **Binary / Install Footprint** | 953 MB | **~1.7–1.8 MB** native (**~0.8 MB** WASM) | **~530× smaller** |
-| **Peak Memory RSS** | 223 MB | **~6–14 MB** (`6.1 MB` macOS / `13.5 MB` Linux) | **~16×–36× less RAM** |
-| **MCP Tool Schema Budget** | — | **789 `o200k` tokens** (4 tools) | Strictly `< 800` |
+> *Generated in **29.6 ms** from modular `Forma-Pipe` code (`demo-studio/`) — 10 strictly watertight (`WT=ok NM=0 B=0`) parts, verified `1.06 mm` tube-to-cage clearance, 6 live parametric sliders, and exported to `.glb`, `.step`, `.3mf`, `.svg`, `.png`, and a 9:16 YouTube Shorts pack.*
 
 ---
 
-## Features
+## Why Forma Studio?
 
-- **Declarative `Forma-Pipe` Language:** Chain primitives and ops cleanly (`box | bevel | shell | cut`) with semantic selectors (`vertical`, `top_rim`, `bottom_rim`, `outer_rim`, `top`, `sides`)—zero fragile integer vertex indices.
-- **Fast, Watertight Pure-Rust Kernel:** Double-precision polyhedral mesh kernel (watertight manifold polygons/triangles), BVH-localized booleans with automatic batch chunking & fallback for multi-hole patterns, Link-Condition coplanar mesh simplification, ring-preserving bevels, shell/solidify, crease-aware Catmull-Clark subsurf, `pipe`, `loft` (`segs` 8..128), helical `thread`, `sweep`, `text3d`, and `pattern_linear`/`pattern_radial`.
-- **Spatial Constraints & Queries:** Relational placement (`| on(base)`, `| align(axis, min|center|max, val)`), exact 3D `clearance(a, b)`, 2D `section(part, z)` loop/area queries, and Euler genus (`g`) diagnostics.
-- **Zero-GPU Rendering & Blueprints:** Built-in 4-view (`Front / Right / Top / Iso`) studio PNG renderer with SSAO-lite + depth silhouettes + pure-Rust Deflate compression (`~20–75 KB` PNG in ~4 ms), plus dimensioned 1200×900 vector SVG technical blueprints (`forma draw`).
-- **Universal Import, Decimation & Export:** Pure-Rust `.glb` (glTF 2.0 Y-up), `.obj`, and `.stl` importers (`load("item.glb")`), topology-preserving QEM mesh decimation (`| decimate(0.5)`), native `.glb` (PBR + LSCM/triplanar UVs), faceted ISO 10303-21 `.step` (watertight planar-face solid; no analytic cylinders/NURBS), `.3mf`, `.stl`, `.obj`, `.svg`, `.png`, and `.blend` (via optional Blender bridge). Declare your model unit with `units("mm")` (or `forma eval --unit mm`; default metres) and `.3mf`/`.step` carry it, `.glb` is scaled to metres.
-- **Optional Headless Server (`forma-server`):** Separate opt-in HTTP/1.1 worker crate (`cargo build --release -p forma-server`, compact static binary, `< 5 MB` scratch `Dockerfile`) with zero impact on the core `forma` CLI, `forma-mcp`, or `forma-3d` npm/WASM bundle.
+Traditional 3D tools (Blender, Fusion 360) are built for mouse clicks, while diffusion 3D generators hallucinate broken meshes you can't edit or animate cleanly. Inspired by **HyperFrames** for video, **Forma Studio** treats 3D models as **deterministic, Git-friendly code**:
+
+- **Single ~5 MB Pure-Rust Binary (`forma-studio`):** Bundles the watertight Forma 3D kernel, multi-provider AI agent runtime, hot-reload file watcher, parametric registry, and an offline-capable **WebGL2 PBR Studio GUI**.
+- **Works With Any Agent:** Use the built-in multi-turn AI agent inside the Studio GUI **or** point Claude Code / Cursor / Codex / Antigravity directly at the project folder while the 3D viewport live-reloads in milliseconds.
+- **Built for YouTube Shorts Automation:** Includes both a **1-click 9:16 WebGL2 Shorts Recorder** inside the GUI and a **headless `forma-studio shorts` CLI pipeline** for batch rendering vertical 3D videos and parametric morph loops.
+
+---
+
+## Primary Use Case: Automated 3D YouTube Shorts Pipeline
+
+Forma Studio turns text prompts or engineering ideas into crisp, repeatable **9:16 vertical 3D Shorts** without touching Blender or paying for GPU render farms.
+
+### Workflow A — 1-Click Vertical Recorder in Studio GUI (`▶ Shorts 9:16`)
+
+1. Launch Studio (`forma-studio preview ./demo-studio`) and open the **`▶ Shorts 9:16`** tab.
+2. Set your **Hook Headline** (e.g., *"AI Designed This Tube Amp in 29ms"*) and **Sub-Badge**.
+3. Pick a **Shot Choreography** preset:
+   - **Hero 360° Turntable** — smooth orbital showcase with subtle camera pitch wave.
+   - **Cutaway Engineering Reveal** — slices open the model along Z mid-orbit to reveal internal structure.
+   - **Snappy Multi-Angle Cuts** — rhythmic ISO → Front → Top → Cutaway → Hero Spin jump-cuts.
+4. Click **`● Record 9:16 Short`** — renders hardware-accelerated WebGL2 3D + kinetic headline + live CAD spec ticker (`168×124×108 mm · WT=OK · NM=0`) directly to a downloadable vertical `.webm` video.
+
+### Workflow B — Headless Batch Shorts Pipeline (`forma-studio shorts`)
+
+Generate deterministic, frame-accurate vertical assets for automated channels or downstream compositing in **HyperFrames**, **FFmpeg**, or **CapCut**:
+
+```bash
+# 1. Let the AI agent design or modify a parametric 3D model
+forma-studio agent ./my-gadget \
+  --prompt "Design a cyberpunk mechanical macropad with 6 beveled keycaps and brass rotary encoder"
+
+# 2. Render a looping parametric morph sequence + multi-angle key shots + storyboard.json
+forma-studio shorts ./my-gadget \
+  --out ./my-gadget/shorts \
+  --param chassis_h \
+  --frames 72 \
+  --fps 24 \
+  --size 768 \
+  --hook "AI Built This Macropad in 20ms"
+```
+
+Outputs generated automatically:
+- `frames/frame_0000.png` … `frame_0071.png` — seamless ping-pong parametric morph frames
+- `shot_iso.png`, `shot_front.png`, `shot_right.png`, `shot_top.png`, `shot_quad.png` — crisp jump-cut frames
+- `shot_blueprint.svg` — vector engineering blueprint flash frame
+- `storyboard.json` — machine-readable timeline & exact FFmpeg 1080×1920 render command (auto-compiles `*_short_9x16.mp4` immediately if `ffmpeg` is on `PATH`)
+
+### High-Performing YouTube Shorts Formats You Can Automate
+
+| Short Format | Visual Hook | Forma Studio Feature Used |
+|---|---|---|
+| **"AI Designed This in 29ms"** | Prompt → 3D reveal → SVG blueprint flash | `forma-studio agent` + `▶ Shorts 9:16` Jump-Cuts |
+| **"Inside the Engineering"** | Live Z-axis slice exposing internal ribs/standoffs | Cutaway Engineering Reveal preset |
+| **"Satisfying Parametric Morph"** | Seamless looping dimension & lid-explode sweep | `forma-studio shorts --param lid_lift` |
+| **"From Code to 3D Print"** | Live code edit → `WT=ok NM=0` → `.3mf` export | Studio Code Editor + `forma-studio build` |
+| **HyperFrames + Forma Combo** | Deterministic 3D renders + kinetic captions + TTS voiceover | `storyboard.json` + `frames/*.png` fed into HyperFrames |
 
 ---
 
 ## Quickstart
 
-### Option 1 — Zero-Install via npm (Cross-Platform WASM)
+### Build Once (Rust)
 
 ```bash
-npx -y forma-3d eval --strict --out flange.glb --render flange.png --draw flange.svg <<'EOF'
-flange = box(4, 2, 0.4)
-  | mat("brushed_steel", color=(0.55, 0.68, 0.85), metallic=0.9, roughness=0.25)
-  | cut(cyl(0.5, 1))
-  | cut(cyl(0.25, 1), at=[(-1.4,-0.5,0), (-1.4,0.5,0), (1.4,-0.5,0), (1.4,0.5,0)])
-section(flange, 0.0)
-EOF
+cargo build --release -p forma-studio
 ```
 
-### Option 2 — Build Native Rust Binary (~1.7–1.8 MB)
+### Run the Included Hi-Fi Vacuum-Tube DAC Demo
 
 ```bash
-git clone https://github.com/wrong-nebula/forma.git
-cd forma
-cargo build --release
-./target/release/forma eval --strict --out flange.glb --render flange.png --draw flange.svg script.forma
+# Launch the interactive WebGL2 Studio GUI on http://127.0.0.1:4173
+./target/release/forma-studio preview ./demo-studio
 ```
 
-<p align="center">
-  <img src="assets/readme_quad_views.png" alt="Built-In Pure-Rust 4-View Studio Renders" width="100%" />
-</p>
-
----
-
-## For AI Agents
-
-Forma is designed for drop-in agent use via **MCP**, **CLI**, **Agent Skills**, or **GBNF constrained decoding**:
-
-- **LLM Agent Skill:** [`SKILL.md`](SKILL.md)
-- **Machine-readable index:** [`llms.txt`](llms.txt)
-- **Full agent integration guide:** [`AGENTS.md`](AGENTS.md)
-- **Constrained-decoding grammar:** [`grammar/forma_pipe.gbnf`](grammar/forma_pipe.gbnf) (`forma spec --gbnf`)
-
-### MCP Server Setup (`forma-mcp` / `npx -p forma-3d forma-3d-mcp`)
-
-Add Forma's MCP server (4 tools: `eval`, `inspect`, `tx`, `export` — **789 `o200k` tokens** total) to any MCP client:
-
-```json
-{
-  "mcpServers": {
-    "forma": {
-      "command": "npx",
-      "args": ["-y", "-p", "forma-3d", "forma-3d-mcp"]
-    }
-  }
-}
-```
-
-Or invoke directly from any shell-capable agent:
-```bash
-forma spec                                       # ~355-token language reference
-forma eval --strict --out out.glb script.forma   # transactional eval + ~100-tok spatial diff
-forma render --out preview.png script.forma      # 4-view studio PNG (~4 ms, zero GPU)
-forma draw --out blueprint.svg script.forma      # dimensioned vector engineering blueprint
-```
-
----
-
-## npm Package (`forma-3d`)
-
-[![npm version](https://img.shields.io/npm/v/forma-3d?color=7ae08c&label=npm%20forma-3d)](https://www.npmjs.com/package/forma-3d)
-
-Install or run Forma's zero-dependency WebAssembly engine directly from npm ([**npmjs.com/package/forma-3d**](https://www.npmjs.com/package/forma-3d)) on macOS, Linux, Windows, or in JavaScript/TypeScript:
+### Start a New Parametric 3D Project
 
 ```bash
-npm install forma-3d          # JS/TS ESM + WASM library + CLI + MCP server
-npx -y forma-3d eval --strict --out part.glb script.forma
-npx -y -p forma-3d forma-3d-mcp  # stdio MCP server
+# Templates: enclosure | flange | mug | blank
+./target/release/forma-studio init ./my-project --template enclosure
+./target/release/forma-studio preview ./my-project
 ```
 
-```js
-import { evalPipe, exportMesh, renderPng } from "forma-3d";
+### CLI Reference
 
-const obs = await evalPipe(`flange = box(4, 2, 0.4) | cut(cyl(0.5, 1))`, { strict: true });
-const glb = await exportMesh(`flange = box(4, 2, 0.4) | cut(cyl(0.5, 1))`, "glb");
-const png = await renderPng(`flange = box(4, 2, 0.4) | cut(cyl(0.5, 1))`, 512);
+```bash
+forma-studio init [dir] [--template enclosure|flange|mug|blank] [--name NAME]
+forma-studio preview [dir] [--port 4173] [--host 127.0.0.1] [--no-open]
+forma-studio check [dir]
+forma-studio build [dir] [--out dist]
+forma-studio shorts [dir] [--out shorts] [--param NAME] [--frames 48] [--fps 24] [--size 768] [--hook "..."]
+forma-studio agent [dir] --prompt "..." [--provider openai|anthropic|gemini|openrouter|ollama|demo] [--model MODEL]
 ```
 
 ---
 
-## Benchmarks
+## Studio GUI Features
 
-All models were evaluated head-to-head on stock headless **Blender 5.3.0 (`bpy`)** vs **Forma (`Forma-Pipe`)** across 6 cross-category exact-dimension tasks (`flange_plate`, `pipe_tee`, `beveled_enclosure`, `hex_nut`, `subdiv_mug`, `pedestal_bowl`), verified independently with `trimesh` + `scipy` (Chamfer distance, Hausdorff-99, Generalized Winding Number Volumetric IoU, watertight/0-non-manifold checks, and 16-layer planar sliceability).
-
-<p align="center">
-  <img src="assets/readme_benchmarks.png" alt="12-Model Benchmark Results: Forma vs Stock Blender 5.3" width="100%" />
-</p>
-
-### 1. Cross-Lab Results — 12 Models Across 10 Labs (`low` reasoning)
-
-| Model | `bpy` Pass (P@1 / P@3) | **Forma Pass (P@1 / P@3)** | `bpy` Tokens (API / Comp) | **Forma Tokens (API / Comp)** | `bpy` Mean IoU | **Forma Mean IoU** | Comp Token Reduction |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `anthropic/claude-opus-5.5` | 4/6 · 6/6 | **6/6 · 6/6** | 15,139 / 9,333 | **6,140 / 731** | 0.973 | **0.980** | **12.77×** |
-| `anthropic/claude-haiku-5.5` | 4/6 · 5/6 | **3/6 · 6/6**\* | 36,296 / 25,815 | **18,159 / 8,474** | 0.807 | **0.978** | **3.05×** |
-| `google/gemini-4-neon` | 4/6 · 6/6 | **5/6 · 6/6** | 28,447 / 20,867 | **12,938 / 7,388** | 0.970 | **0.974** | **2.82×** |
-| `google/gemini-4-hydrogen` | 3/6 · 5/6 | **5/6 · 6/6** | 27,794 / 18,297 | **10,157 / 5,020** | 0.818 | **0.989** | **3.64×** |
-| `openai/gpt-6.2-astra` | 4/6 · 6/6 | **4/6 · 6/6** | 9,914 / 5,787 | **6,798 / 950** | 0.970 | **0.978** | **6.09×** |
-| `openai/gpt-6.2-sol` | 4/6 · 6/6 | **4/6 · 6/6** | 10,333 / 6,239 | **7,126 / 1,243** | 0.968 | **0.972** | **5.02×** |
-| `qwen/qwen4-max` | 2/6 · 4/6 | **4/6 · 6/6** | 43,265 / 36,827 | **19,161 / 12,133** | 0.651 | **0.965** | **3.04×** |
-| `z-ai/glm-5.4` | 5/6 · 6/6 | **3/6 · 6/6** | 9,380 / 6,151 | **11,632 / 2,696** | 0.960 | **0.985** | **2.28×** |
-| `x-ai/grok-4.7` | 5/6 · 6/6 | **4/6 · 6/6** | 88,001 / 76,397 | **30,024 / 14,558** | 0.966 | **0.972** | **5.25×** |
-| `deepseek/deepseek-v4.1-flash` | 1/6 · 1/6 | **3/6 · 4/6** | 61,812 / 56,599 | **37,825 / 29,120** | 0.167 | **0.661** | **1.94×** |
-| `tencent/hy4-flash` (`none`) | 1/6 · 1/6 | **3/6 · 5/6** | 52,799 / 22,079 | **10,497 / 1,574** | 0.159 | **0.924** | **14.03×** |
-| `mistralai/mistral-large-4-0`† | 0/1 · 1/1 | **1/1 · 1/1** | 12,666 / 10,270 | **1,331 / 664** | 1.000 | **1.000** | **15.47×** |
-| **Aggregate (67 paired trials)** | **55.2% · 79.1%** | **67.2% · 95.5%** | **395,846 / 294,661** | **171,788 / 84,551** | **0.768** | **0.944** | **3.49×** |
-
-*\*On subsequent v0.2+ ring-preserving bevel fixes, `claude-haiku-5.5` improved to **6/6 (100%) Pass@1** (10,920 API tokens) and all 4 re-tested models hit **24/24 (100%) Pass@2** (`0.980` Mean IoU).*  
-*†Completed 1 paired task (`flange_plate`: 1-shot Forma vs 3-turn `bpy`) before upstream provider returned HTTP 400.*
-
-### 2. Reasoning-Effort Scaling (`claude-haiku-5.5`, `gpt-6.2-sol`, `gemini-4-hydrogen`, `qwen4-max`)
-
-| Reasoning Level | Paired Tasks | `bpy` Pass@3 | **Forma Pass@3** | `bpy` API / Cost | **Forma API / Cost** | `bpy` IoU | **Forma IoU** | Cost Reduction |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **`none`** | 12 | 83.3% | **91.7%** | 53,812 / \$0.100 | **22,453 / \$0.012** | 0.792 | **0.925** | **8.57×** |
-| **`low`** | 24 | 83.3% | **100.0%** | 117,688 / \$0.402 | **54,603 / \$0.132** | 0.811 | **0.976** | **3.05×** |
-| **`medium`** | 24 | 83.3% | **100.0%** | 178,275 / \$0.693 | **56,488 / \$0.202** | 0.834 | **0.975** | **3.44×** |
-| **`high`** | 24 | 83.3% | **95.8%** | 269,423 / \$1.285 | **80,107 / \$0.326** | 0.864 | **0.941** | **3.95×** |
-
-### 3. Full 12-Task Suite Summary (4 Model Families, 144 Trials)
-
-| Metric | Stock Blender 5.3 (`bpy`) | **Forma (`Forma-Pipe`)** | Gain |
-|---|---:|---:|---:|
-| **Pass@1 / Pass@3** | 68.8% / 85.4% | **81.2% / 97.9%** | **+12.5 pp** |
-| **Median Code Tokens (`o200k`)** | 644 | **115** | **5.60× shorter** |
-| **Mean Volumetric IoU** | 0.8421 | **0.9814** | **+0.1393** |
-| **All 12 Canonical Meshes (build + `.glb`)** | ~15,600 ms | **61.2 ms total (`5.1 ms/mesh`)** | **12/12 `WT=ok NM=0`** |
-| **Fuzz & Determinism** | — | **11,000 ops in `2.46 s` (`0.22 ms/op`)** | **0 panics · 0 NaNs · byte-identical `.glb`** |
-
-Full logs and methodology: [`docs/EXTENDED_BENCHMARK_REPORT.md`](docs/EXTENDED_BENCHMARK_REPORT.md) · [`docs/VERIFICATION_REPORT.md`](docs/VERIFICATION_REPORT.md).
+- **Interactive WebGL2 PBR Viewport:** Orbit/pan/zoom, pixel-accurate click-to-select parts, X/Y/Z cutaway clipping plane slider, sharp CAD edges, X-Ray mode, grid, and ISO/Front/Right/Top presets.
+- **Click-Part-to-Edit AI Agent:** Click any 3D part (or `◎` in the Scene tree) to focus the AI agent on that specific component.
+- **Live Parametric Sliders:** Every variable in `forma.json` renders as a live slider that re-evaluates in Rust in milliseconds.
+- **Built-in 4-View Visual Critique:** The agent renders Forma's ~4 ms zero-GPU 4-view PNG and sends it to your VLM (Claude / GPT / Gemini) to visually inspect proportions and alignment before finishing.
+- **Checkpoint Timeline:** Automatic pre/post-edit snapshots with 1-click rollback.
+- **Verified Parametric Registry:** 10 ready-to-insert watertight building blocks (flanges, enclosures, helical bolts, standoffs, brackets, pipe tees, loft ducts, mugs, vents, rotary knobs).
+- **Multi-Format Export:** One-click `.glb`, faceted `.step`, `.3mf`, `.stl`, `.obj`, dimensioned `.svg` blueprint, and 4-view `.png`.
 
 ---
 
-## Contributing & Roadmap
+## Configuring AI Providers
 
-Contributions are welcome! Start here:
+Configure directly via **⚙ Settings** in the Studio top bar or via environment variables:
 
-- **Contributor Guide:** [`CONTRIBUTING.md`](CONTRIBUTING.md) — build/test commands, crate layout, non-negotiable binary/token/manifold budgets, and design-review process.
-- **Public Roadmap:** [`ROADMAP.md`](ROADMAP.md) — what works today, planned core improvements, opt-in zero-bloat addons, and companion-app boundaries.
-- **Blueprints & RFCs:** [`contribute/`](contribute/README.md) — detailed specs for [`forma-print`](contribute/forma-print.md) (3D printing DFM & multi-color `.3mf`), [`forma-ue`](contribute/forma-ue.md) (UE5 / OpenUSD), [`craftsmanship`](contribute/craftsmanship.md), and [`retopo`](contribute/retopo.md).
+| Provider | Env Var | Notes |
+|---|---|---|
+| **Anthropic Claude** | `ANTHROPIC_API_KEY` | Full tool calling + 4-view VLM visual critique |
+| **OpenAI** | `OPENAI_API_KEY` | GPT-4.1 / GPT-4o tool calling + VLM critique |
+| **Google Gemini** | `GEMINI_API_KEY` | Gemini 2.5 Flash / Pro tool calling + VLM critique |
+| **OpenRouter** | `OPENROUTER_API_KEY` | Access any frontier or open model |
+| **Ollama (Local)** | *(local `127.0.0.1:11434`)* | Zero-cost local OpenAI-compatible inference |
+| **Local Demo** | *(none required)* | Built-in parametric & registry assistant for instant testing |
 
 ---
 
-## License
+## Project Layout
 
-GNU General Public License v3.0 or later (`GPL-3.0-or-later`) — see [`LICENSE`](LICENSE).
+```text
+forma/
+├── crates/
+│   ├── forma-studio/    # HyperFrames-style AI agent, CLI, registry, HTTP/SSE server & WebGL2 Studio GUI
+│   ├── forma-core/      # Pure-Rust watertight B-Rep/polyhedral modeling kernel & zero-GPU renderer
+│   ├── forma-lang/      # Declarative Forma-Pipe DSL, parser, evaluator, and GBNF grammar
+│   ├── forma-cli/       # Minimal Unix CLI (~1.7 MB)
+│   ├── forma-mcp/       # 789-token stdio MCP server (eval, inspect, tx, export)
+│   ├── forma-server/    # Optional headless HTTP microservice
+│   └── forma-wasm/      # ~0.8 MB WebAssembly bundle (forma-3d)
+└── demo-studio/         # Showcase Hi-Fi Vacuum-Tube DAC Amp project (modular parts + live sliders)
+```
+
+---
+
+## Testing
+
+```bash
+cargo test -p forma-studio   # Studio templates, registry, checkpoints, demo agent, HTTP/GLB/PNG/SVG tests
+cargo test                   # Core Forma geometry, boolean, and language test suites
+```
+
+---
+
+## Credits & License
+
+Built on top of the open-source [**Forma**](https://github.com/wrong-nebula/forma) pure-Rust headless 3D modeling engine.  
+Licensed under **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** — see [`LICENSE`](LICENSE).

@@ -1,0 +1,26 @@
+# Front faceplate precision audio controls:
+# - Right: knurled/ribbed rotary volume dial
+# - Center: glowing amber VU meter dial nestled in recessed bezel
+# - Left: stepped input selector dial + 6.35mm headphone jack collar
+
+# Ribbed rotary volume knob (built along Z, rotated to protrude forward along -Y)
+_knob_body = cone({{knob_r}}, {{knob_r}} * 0.88, 16.0) | align_z0(0)
+_knob_grips = box(2.4, 2.0, 13.5, z0=1.2) | radial(12, r={{knob_r}} * 0.90, axis=z)
+volume_knob = _knob_body
+  | add(_knob_grips)
+  | rot(90, 0, 0)
+  | move({{chassis_w}} * 0.31, -{{chassis_d}} * 0.5 + 1.5, 6.0 + {{chassis_h}} * 0.5)
+  | mat("machined_brass", color=(0.88, 0.71, 0.36), metallic=0.92, roughness=0.22)
+
+# Left stepped input selector dial + 6.35mm headphone jack collar
+_sel_dial = cyl(8.5, 13.0, segs=28, axis=y, at=(-{{chassis_w}} * 0.33, -{{chassis_d}} * 0.5 - 5.5, 6.0 + {{chassis_h}} * 0.5))
+_jack_ring = cyl(5.2, 6.0, segs=24, axis=y, at=(-{{chassis_w}} * 0.20, -{{chassis_d}} * 0.5 - 1.5, 6.0 + {{chassis_h}} * 0.5))
+  | cut(cyl(3.2, 16.0, segs=20, axis=y, at=(-{{chassis_w}} * 0.20, -{{chassis_d}} * 0.5 - 2.0, 6.0 + {{chassis_h}} * 0.5)))
+
+front_controls = _sel_dial
+  | add(_jack_ring)
+  | mat("brushed_steel", color=(0.72, 0.78, 0.86), metallic=0.90, roughness=0.24)
+
+# Warm backlit VU meter dial face recessed inside front pocket
+vu_meter = box(40.0, 5.0, 14.0, at=(0, -{{chassis_d}} * 0.5 + 4.5, 6.0 + {{chassis_h}} * 0.5))
+  | mat("vu_amber_glow", color=(0.98, 0.78, 0.38), metallic=0.05, roughness=0.20)

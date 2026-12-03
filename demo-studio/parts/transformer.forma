@@ -1,0 +1,14 @@
+# Rear copper-clad power transformer housing with architectural cooling fins
+_xfmr_base = box({{chassis_w}} * 0.78, {{chassis_d}} * 0.38, 44.0, at=(0, {{chassis_d}} * 0.23, 0), z0=6.0 + {{chassis_h}} - 1.0)
+  | bevel(vertical, 5.0, segs=3)
+
+_xfmr_fin = box({{chassis_w}} * 0.82, 3.0, 32.0, at=(0, {{chassis_d}} * 0.10, 0), z0=6.0 + {{chassis_h}} + 5.0)
+_xfmr_fins = _xfmr_fin | array(5, step=(0, 8.0, 0))
+
+transformer = _xfmr_base
+  | add(_xfmr_fins)
+  | mat("brushed_copper", color=(0.80, 0.46, 0.30), metallic=0.88, roughness=0.28)
+
+xfmr_cap = box({{chassis_w}} * 0.74, {{chassis_d}} * 0.34, 4.5, at=(0, {{chassis_d}} * 0.23, 0), z0=6.0 + {{chassis_h}} + 42.5)
+  | bevel(vertical, 4.0, segs=3)
+  | mat("anodized_teal", color=(0.16, 0.56, 0.62), metallic=0.72, roughness=0.32)

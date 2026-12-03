@@ -23,3 +23,8 @@ node_modules/
 
 # Local working research, audit, and roadmap notes
 notes/
+
+# Ephemeral Forma Studio build outputs & checkpoints
+**/dist/
+**/shorts/
+**/.forma/checkpoints/

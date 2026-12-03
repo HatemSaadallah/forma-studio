@@ -1,0 +1,17 @@
+[package]
+name = "forma-studio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "HyperFrames-style AI 3D modeling agent, project CLI, parametric registry, and live WebGL2 Studio GUI built in Rust on Forma"
+
+[[bin]]
+name = "forma-studio"
+path = "src/main.rs"
+
+[dependencies]
+forma-core = { path = "../forma-core" }
+forma-lang = { path = "../forma-lang" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+ureq = { version = "3.0", features = ["json"] }

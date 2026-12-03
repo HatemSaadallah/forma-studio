@@ -1,0 +1,9 @@
+# Hi-Fi Desktop Vacuum-Tube DAC & Headphone Amplifier Assembly
+@include "parts/feet.forma"
+@include "parts/chassis.forma"
+@include "parts/transformer.forma"
+@include "parts/tubes.forma"
+@include "parts/controls.forma"
+
+section(chassis, 6.0 + {{chassis_h}} * 0.5)
+clearance(tubes, tube_cages)

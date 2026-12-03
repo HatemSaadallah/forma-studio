@@ -1,0 +1,19 @@
+# Main CNC-machined anodized obsidian aluminum deck
+# Sits at z0 = 6.0 mm on top of the 4 stepped brass isolation feet
+chassis = box({{chassis_w}}, {{chassis_d}}, {{chassis_h}}, z0=6.0)
+  | bevel(vertical, {{bevel_r}}, segs=3)
+  | cut(box(44.0, 12.0, 18.0, at=(0, -{{chassis_d}} * 0.5, 6.0 + {{chassis_h}} * 0.5)))
+  | cut(cyl(13.5, 10.0, segs=28), at=[
+      (-{{chassis_w}} * 0.23, -{{chassis_d}} * 0.14, 6.0 + {{chassis_h}}),
+      ( {{chassis_w}} * 0.23, -{{chassis_d}} * 0.14, 6.0 + {{chassis_h}})
+    ])
+  | cut(box(3.0, 26.0, 12.0), at=[
+      (-18.0, -{{chassis_d}} * 0.14, 6.0 + {{chassis_h}}),
+      (-12.0, -{{chassis_d}} * 0.14, 6.0 + {{chassis_h}}),
+      ( -6.0, -{{chassis_d}} * 0.14, 6.0 + {{chassis_h}}),
+      (  0.0, -{{chassis_d}} * 0.14, 6.0 + {{chassis_h}}),
+      (  6.0, -{{chassis_d}} * 0.14, 6.0 + {{chassis_h}}),
+      ( 12.0, -{{chassis_d}} * 0.14, 6.0 + {{chassis_h}}),
+      ( 18.0, -{{chassis_d}} * 0.14, 6.0 + {{chassis_h}})
+    ])
+  | mat("obsidian_aluminum", color=(0.15, 0.18, 0.23), metallic=0.76, roughness=0.34)
