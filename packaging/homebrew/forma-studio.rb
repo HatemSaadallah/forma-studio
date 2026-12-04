@@ -1,19 +1,21 @@
+# Template: the release workflow replaces @VERSION@ and attaches the result
+# (forma-studio.rb) to each GitHub release.
 class FormaStudio < Formula
-  desc "Agent-native 3D video studio, watertight pure-Rust CAD kernel, and multilingual TTS engine"
+  desc "HyperFrames-style 3D video studio and CLI on a watertight pure-Rust 3D kernel"
   homepage "https://github.com/HatemSaadallah/forma-studio"
-  version "0.4.2"
+  version "@VERSION@"
   license "GPL-3.0-or-later"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/HatemSaadallah/forma-studio/releases/download/v0.4.2/forma-studio-0.4.2-macos-aarch64.tar.gz"
+      url "https://github.com/HatemSaadallah/forma-studio/releases/download/studio-v@VERSION@/forma-studio-@VERSION@-macos-aarch64.tar.gz"
     else
-      url "https://github.com/HatemSaadallah/forma-studio/releases/download/v0.4.2/forma-studio-0.4.2-macos-x86_64.tar.gz"
+      url "https://github.com/HatemSaadallah/forma-studio/releases/download/studio-v@VERSION@/forma-studio-@VERSION@-macos-x86_64.tar.gz"
     end
   end
 
   on_linux do
-    url "https://github.com/HatemSaadallah/forma-studio/releases/download/v0.4.2/forma-studio-0.4.2-linux-x86_64.tar.gz"
+    url "https://github.com/HatemSaadallah/forma-studio/releases/download/studio-v@VERSION@/forma-studio-@VERSION@-linux-x86_64.tar.gz"
   end
 
   def install
@@ -23,6 +25,6 @@ class FormaStudio < Formula
   end
 
   test do
-    assert_match "forma-studio", shell_output("#{bin}/forma-studio --help")
+    assert_match version.to_s, shell_output("#{bin}/forma-studio --version")
   end
 end

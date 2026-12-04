@@ -1,9 +1,9 @@
 [package]
 name = "forma-studio"
-version.workspace = true
+version = "0.5.0"
 edition.workspace = true
 license.workspace = true
-description = "HyperFrames-style AI 3D modeling agent, project CLI, parametric registry, and live WebGL2 Studio GUI built in Rust on Forma"
+description = "HyperFrames-style 3D video studio and CLI (local UI, timeline, TTS, shots, lint, render) on the Forma watertight Rust 3D kernel"
 
 [[bin]]
 name = "forma-studio"

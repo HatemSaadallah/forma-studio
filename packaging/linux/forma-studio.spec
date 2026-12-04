@@ -1,7 +1,7 @@
 Name:           forma-studio
 Version:        %{version}
 Release:        1%{?dist}
-Summary:        Agent-native 3D video studio, watertight CAD kernel, and TTS engine
+Summary:        HyperFrames-style 3D video studio on a watertight Rust 3D kernel
 License:        GPL-3.0-or-later
 URL:            https://github.com/HatemSaadallah/forma-studio
 
@@ -10,7 +10,7 @@ URL:            https://github.com/HatemSaadallah/forma-studio
 %description
 Pure-Rust 3D modeling & video generation studio featuring WebGL2 PBR rendering,
 hierarchical 3D character rigs, multi-provider TTS with word-level sync,
-and HyperFrames integration.
+and a HyperFrames-style timeline with CLI tooling.
 
 %install
 mkdir -p %{buildroot}%{_bindir}

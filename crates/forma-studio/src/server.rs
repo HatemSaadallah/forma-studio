@@ -364,6 +364,9 @@ fn handle_connection(mut stream: TcpStream, state: Arc<StudioState>) {
         ("GET", "/api/events") => {
             handle_sse(stream, state);
         }
+        ("GET", "/api/update") => {
+            write_json(&mut stream, "200 OK", &crate::update::status_json());
+        }
         ("GET", "/api/state") => {
             let payload = state.build_state_json();
             write_json(&mut stream, "200 OK", &payload);

@@ -1,15 +1,17 @@
 name: Release Forma Studio (Windows, macOS, Debian, Fedora, Arch)
 
+# Releases are cut by pushing a tag `studio-v<version>` whose version matches
+# crates/forma-studio/Cargo.toml (e.g. studio-v0.5.0). A manual run
+# (workflow_dispatch) builds every package as a dry run without publishing.
+#
+# Asset names below are what `forma-studio update` downloads
+# (see crates/forma-studio/src/update.rs::asset_name_for). Change both together.
+
 on:
   push:
     tags:
-      - "v*"
+      - "studio-v*"
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Release version (e.g. 0.4.2)"
-        required: false
-        default: "0.4.2"
 
 permissions:
   contents: write
@@ -20,30 +22,56 @@ jobs:
     outputs:
       version: ${{ steps.ver.outputs.version }}
       tag: ${{ steps.ver.outputs.tag }}
+      publish: ${{ steps.ver.outputs.publish }}
     steps:
+      - uses: actions/checkout@v5
       - id: ver
         shell: bash
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            TAG="${GITHUB_REF#refs/tags/}"
-            VER="${TAG#v}"
-          else
-            VER="${{ github.event.inputs.version || '0.4.2' }}"
-            TAG="v${VER}"
+          CRATE_VER="$(sed -n 's/^version = "\(.*\)"/\1/p' crates/forma-studio/Cargo.toml | head -n1)"
+          if [ -z "$CRATE_VER" ]; then
+            echo "::error::could not read version from crates/forma-studio/Cargo.toml"
+            exit 1
           fi
-          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_REF}" == refs/tags/studio-v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+            if [ "$TAG" != "studio-v${CRATE_VER}" ]; then
+              echo "::error::tag ${TAG} does not match crates/forma-studio version ${CRATE_VER} (expected studio-v${CRATE_VER})"
+              exit 1
+            fi
+            PUBLISH=true
+          else
+            TAG="studio-v${CRATE_VER}"
+            PUBLISH=false
+          fi
+          if ! grep -qF "## [${CRATE_VER}]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## [${CRATE_VER}]' section"
+            exit 1
+          fi
+          echo "version=${CRATE_VER}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "publish=${PUBLISH}" >> "$GITHUB_OUTPUT"
+          echo "Forma Studio ${CRATE_VER} (tag ${TAG}, publish=${PUBLISH})"
 
-  # 1. Windows x86_64 (.zip + NSIS .exe setup installer)
+  # 1. Windows x86_64 (.zip + NSIS -setup.exe)
   build-windows:
     needs: meta
     runs-on: windows-latest
+    env:
+      VER: ${{ needs.meta.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build Windows release binaries
         run: cargo build --release --locked -p forma-cli -p forma-mcp -p forma-studio
+      - name: Smoke-test binaries
+        shell: pwsh
+        run: |
+          $v = & target\release\forma-studio.exe --version
+          if ($v -ne "forma-studio $env:VER") { throw "unexpected --version output: $v" }
+          & target\release\forma.exe spec | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "forma spec failed" }
       - name: Package Windows ZIP archive
         shell: pwsh
         run: |
@@ -54,26 +82,27 @@ jobs:
       - name: Build Windows NSIS installer (.exe)
         shell: pwsh
         run: |
-          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+          $nsisDir = "C:\Program Files (x86)\NSIS"
+          if (-not (Test-Path "$nsisDir\makensis.exe")) {
             choco install nsis -y --no-progress
-            $env:Path += ";C:\Program Files (x86)\NSIS"
           }
-          makensis `
-            /DVERSION=${{ needs.meta.outputs.version }} `
+          & "$nsisDir\makensis.exe" `
+            /DVERSION=$env:VER `
             /DBIN_DIR=..\..\target\release `
             /DOUT_FILE=..\..\dist\forma-studio-${{ needs.meta.outputs.version }}-windows-x86_64-setup.exe `
             packaging\windows\forma-studio.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
       - uses: actions/upload-artifact@v4
         with:
           name: dist-windows
           path: dist/*
 
-  # 2. macOS Universal (Apple Silicon arm64 + Intel x86_64 .tar.gz + universal .pkg)
+  # 2. macOS (arm64 + x86_64 .tar.gz, universal .pkg)
   build-macos:
     needs: meta
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
@@ -82,9 +111,10 @@ jobs:
         run: |
           cargo build --release --locked --target aarch64-apple-darwin -p forma-cli -p forma-mcp -p forma-studio
           cargo build --release --locked --target x86_64-apple-darwin -p forma-cli -p forma-mcp -p forma-studio
-      - name: Package macOS tarballs & Universal .pkg installer
+      - name: Package macOS tarballs & universal .pkg installer
         run: |
           VER="${{ needs.meta.outputs.version }}"
+          test "$(target/aarch64-apple-darwin/release/forma-studio --version)" = "forma-studio ${VER}"
           mkdir -p dist uni-bin
           tar -czf "dist/forma-studio-${VER}-macos-aarch64.tar.gz" -C target/aarch64-apple-darwin/release forma-studio forma forma-mcp
           tar -czf "dist/forma-studio-${VER}-macos-x86_64.tar.gz"  -C target/x86_64-apple-darwin/release  forma-studio forma forma-mcp
@@ -101,18 +131,19 @@ jobs:
           name: dist-macos
           path: dist/*
 
-  # 3. Linux x86_64 (tar.gz + Debian/Ubuntu .deb)
+  # 3. Linux x86_64 (.tar.gz + Debian/Ubuntu .deb)
   build-linux-debian:
     needs: meta
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build Linux x86_64 release binaries
         run: |
           cargo build --release --locked -p forma-cli -p forma-mcp -p forma-studio
           strip target/release/forma-studio target/release/forma target/release/forma-mcp
+          test "$(target/release/forma-studio --version)" = "forma-studio ${{ needs.meta.outputs.version }}"
       - name: Package Linux tarball & Debian/Ubuntu .deb
         run: |
           VER="${{ needs.meta.outputs.version }}"
@@ -136,7 +167,7 @@ jobs:
     container:
       image: fedora:41
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           name: linux-bin-x86_64
@@ -146,6 +177,7 @@ jobs:
           dnf install -y rpm-build
           chmod +x linux-bin/*
           bash packaging/linux/build-rpm.sh "${{ needs.meta.outputs.version }}" linux-bin dist
+          ls -l dist
       - uses: actions/upload-artifact@v4
         with:
           name: dist-linux-rpm
@@ -158,14 +190,14 @@ jobs:
     container:
       image: archlinux:latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           name: linux-bin-x86_64
           path: linux-bin
       - name: Package Arch Linux .pkg.tar.zst
         run: |
-          pacman -Syu --noconfirm base-devel zstd
+          pacman -Syu --noconfirm --needed base-devel zstd
           useradd -m builder
           mkdir -p /home/builder/pkg dist
           VER="${{ needs.meta.outputs.version }}"
@@ -174,11 +206,12 @@ jobs:
           pkgname=forma-studio
           pkgver=${VER}
           pkgrel=1
-          pkgdesc="Agent-native 3D video studio, watertight pure-Rust CAD kernel, and multilingual TTS engine"
+          pkgdesc="HyperFrames-style 3D video studio and CLI on a watertight pure-Rust 3D kernel"
           arch=('x86_64')
           url="https://github.com/HatemSaadallah/forma-studio"
           license=('GPL-3.0-or-later')
           depends=('gcc-libs' 'glibc')
+          options=('!debug' '!strip' '!lto')
           package() {
             install -Dm755 "\${startdir}/forma-studio" "\${pkgdir}/usr/bin/forma-studio"
             install -Dm755 "\${startdir}/forma" "\${pkgdir}/usr/bin/forma"
@@ -190,32 +223,57 @@ jobs:
           chown -R builder:builder /home/builder/pkg
           su - builder -c "cd /home/builder/pkg && makepkg -f --noconfirm"
           cp /home/builder/pkg/*.pkg.tar.zst dist/
+          ls -l dist
       - uses: actions/upload-artifact@v4
         with:
           name: dist-linux-arch
           path: dist/*.pkg.tar.zst
 
-  # 6. Publish Unified Multi-OS GitHub Release + SHA256SUMS
+  # 6. Collect assets + SHA256SUMS; publish the GitHub Release on tag pushes
   publish:
     needs: [meta, build-windows, build-macos, build-linux-debian, build-linux-fedora, build-linux-arch]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
           merge-multiple: true
-      - name: Include installers, Homebrew formula, PKGBUILD & SHA256SUMS
+      - name: Add installers, Homebrew formula, PKGBUILD & SHA256SUMS
         run: |
-          cp packaging/install.sh packaging/install.ps1 packaging/homebrew/forma-studio.rb packaging/arch/PKGBUILD release-assets/
+          VER="${{ needs.meta.outputs.version }}"
+          cp packaging/install.sh packaging/install.ps1 release-assets/
+          sed "s/@VERSION@/${VER}/g" packaging/homebrew/forma-studio.rb > release-assets/forma-studio.rb
+          sed "s/@VERSION@/${VER}/g" packaging/arch/PKGBUILD > release-assets/PKGBUILD
           rm -f release-assets/forma-studio release-assets/forma release-assets/forma-mcp
+          for f in \
+            "forma-studio-${VER}-windows-x86_64.zip" \
+            "forma-studio-${VER}-windows-x86_64-setup.exe" \
+            "forma-studio-${VER}-macos-aarch64.tar.gz" \
+            "forma-studio-${VER}-macos-x86_64.tar.gz" \
+            "forma-studio-${VER}-macos-universal.pkg" \
+            "forma-studio-${VER}-linux-x86_64.tar.gz" \
+            "forma-studio_${VER}_amd64.deb" \
+            "forma-studio-${VER}-1.x86_64.rpm" \
+            "forma-studio-${VER}-1-x86_64.pkg.tar.zst"; do
+            test -f "release-assets/$f" || { echo "::error::missing release asset $f"; exit 1; }
+          done
           (cd release-assets && sha256sum * > SHA256SUMS.txt)
           ls -lh release-assets
+          cat release-assets/SHA256SUMS.txt
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          VER="${{ needs.meta.outputs.version }}"
+          awk -v hdr="## [${VER}]" 'index($0, hdr) == 1 { on = 1; next } on && /^## \[/ { exit } on { print }' CHANGELOG.md > release-notes.md
+          test -s release-notes.md
+          printf '\n---\nInstall and update instructions: https://github.com/%s#install\nVerify downloads against `SHA256SUMS.txt`.\n' "${{ github.repository }}" >> release-notes.md
+          cat release-notes.md
       - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: needs.meta.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.meta.outputs.tag }}
-          name: "Forma Studio ${{ needs.meta.outputs.tag }}"
-          generate_release_notes: true
+          name: "Forma Studio ${{ needs.meta.outputs.version }}"
+          body_path: release-notes.md
           files: release-assets/*
+          fail_on_unmatched_files: true

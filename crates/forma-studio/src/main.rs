@@ -14,6 +14,8 @@
 //!   forma-studio shorts [dir] [--out shorts] [--param NAME] [--frames 48] [--fps 24]
 //!   forma-studio tts [dir] [--text "..."] [--from-timeline] [--provider edge|openai|elevenlabs]
 //!   forma-studio agent [dir] --prompt "..." [--provider openai|anthropic|gemini|openrouter|ollama|demo]
+//!   forma-studio update [--check]
+//!   forma-studio --version
 
 mod agent;
 mod director;
@@ -25,6 +27,7 @@ mod server;
 mod snapshot;
 mod timeline;
 mod tts;
+mod update;
 mod viewport;
 
 use agent::{run_agent_turn, AgentConfig, AgentTurnRequest};
@@ -47,11 +50,11 @@ use viewport::serialize_project_viewport;
 
 fn print_help() {
     println!(
-        "forma-studio 0.4.2 — Agent-Native 3D Video & CAD Studio (HyperFrames for 3D)\n\
+        "forma-studio {} — Agent-Native 3D Video & CAD Studio (HyperFrames for 3D)\n\
          \n\
          CORE WORKSPACE & STUDIO UI:\n\
            forma-studio init [dir] [--template short|enclosure|flange|mug|blank] [--name NAME]\n\
-           forma-studio preview [dir] [--port 4173] [--host 127.0.0.1] [--no-open]\n\
+           forma-studio preview [dir] [--port 4173] [--host 127.0.0.1] [--no-open] [--no-update-check]\n\
            forma-studio check [dir]\n\
            forma-studio build [dir] [--out dist]\n\
          \n\
@@ -72,23 +75,29 @@ fn print_help() {
            forma-studio shorts [dir] [--out shorts] [--param NAME] [--frames 48] [--fps 24] [--hook \"...\"]\n\
            forma-studio agent [dir] --prompt \"...\" [--provider ...] [--model ...] [--no-visual]\n\
          \n\
+         UPDATES:\n\
+           forma-studio update [--check]     download, verify (SHA256SUMS.txt) and install the latest release\n\
+           forma-studio --version\n\
+         \n\
          ENVIRONMENT VARIABLES (optional; can also be configured in Studio Settings):\n\
-           OPENAI_API_KEY | ANTHROPIC_API_KEY | GEMINI_API_KEY | OPENROUTER_API_KEY | TRIPO_API_KEY | FORMA_3D_GEN_CMD"
+           OPENAI_API_KEY | ANTHROPIC_API_KEY | GEMINI_API_KEY | OPENROUTER_API_KEY | TRIPO_API_KEY | FORMA_3D_GEN_CMD\n\
+           FORMA_STUDIO_NO_UPDATE_CHECK=1    disable the launch-time update check",
+        update::CURRENT_VERSION
     );
 }
 
-fn ensure_project_exists(dir: &PathBuf) -> Result<(), String> {
+fn ensure_project_exists(dir: &PathBuf, template: &str) -> Result<(), String> {
     if !dir.join("forma.json").is_file() && !dir.join("assembly.forma").is_file() {
         let name = dir
             .file_name()
             .and_then(|s| s.to_str())
             .filter(|s| !s.is_empty() && *s != ".")
-            .unwrap_or("forma-enclosure");
+            .unwrap_or("forma-project");
         println!(
-            "No forma.json found in {} — scaffolding starter 'enclosure' project...",
+            "No forma.json found in {} — scaffolding starter '{template}' project...",
             dir.display()
         );
-        init_project(dir, name, "enclosure")?;
+        init_project(dir, name, template)?;
     }
     Ok(())
 }
@@ -117,12 +126,25 @@ fn resolve_dir_arg(cand: Option<&String>) -> (PathBuf, bool) {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if matches!(
-        args.first().map(|s| s.as_str()),
-        Some("-h" | "--help" | "help")
-    ) {
-        print_help();
-        return;
+    update::cleanup_old_binaries();
+    match args.first().map(|s| s.as_str()) {
+        Some("-h" | "--help" | "help") => {
+            print_help();
+            return;
+        }
+        Some("-V" | "--version" | "version") => {
+            println!("forma-studio {}", update::CURRENT_VERSION);
+            return;
+        }
+        Some("update") => {
+            let check_only = args.iter().skip(1).any(|a| a == "--check");
+            if let Err(e) = update::run_update(check_only) {
+                eprintln!("ERR: {e}");
+                process::exit(1);
+            }
+            return;
+        }
+        _ => {}
     }
 
     let cmd = args.first().map(|s| s.as_str()).unwrap_or("preview");
@@ -1103,7 +1125,7 @@ fn main() {
                 eprintln!("ERR: --prompt \"...\" is required");
                 process::exit(2);
             }
-            if let Err(e) = ensure_project_exists(&dir) {
+            if let Err(e) = ensure_project_exists(&dir, "enclosure") {
                 eprintln!("ERR: {e}");
                 process::exit(1);
             }
@@ -1131,6 +1153,7 @@ fn main() {
             let mut port: u16 = 4173;
             let mut host = "127.0.0.1".to_string();
             let mut open_browser = true;
+            let mut update_check = true;
             let mut i = start_idx;
             while i < args.len() {
                 match args[i].as_str() {
@@ -1146,6 +1169,10 @@ fn main() {
                         open_browser = false;
                         i += 1;
                     }
+                    "--no-update-check" => {
+                        update_check = false;
+                        i += 1;
+                    }
                     arg if !arg.starts_with('-') && !dir_set => {
                         dir = PathBuf::from(arg);
                         dir_set = true;
@@ -1157,11 +1184,12 @@ fn main() {
             if !dir_set && PathBuf::from("forma.json").is_file() {
                 dir = PathBuf::from(".");
             }
-            if let Err(e) = ensure_project_exists(&dir) {
+            if let Err(e) = ensure_project_exists(&dir, "short") {
                 eprintln!("ERR: {e}");
                 process::exit(1);
             }
             let canon = dir.canonicalize().unwrap_or(dir);
+            update::spawn_background_check(update_check);
             if let Err(e) = start_studio_server(canon, &host, port, open_browser) {
                 eprintln!("ERR: {e}");
                 process::exit(1);
@@ -1526,6 +1554,11 @@ mod tests {
         let state_str = String::from_utf8_lossy(&state_raw);
         assert!(state_str.starts_with("HTTP/1.1 200 OK"));
         assert!(state_str.contains("\"housing\"") && state_str.contains("\"lid\""));
+
+        let upd = String::from_utf8_lossy(&http_get("/api/update")).into_owned();
+        assert!(upd.starts_with("HTTP/1.1 200 OK"));
+        assert!(upd.contains(&format!("\"current\":\"{}\"", update::CURRENT_VERSION)));
+        assert!(upd.contains("\"update_available\":false"));
 
         let lint_str = String::from_utf8_lossy(&http_get("/api/lint")).into_owned();
         assert!(lint_str.starts_with("HTTP/1.1 200 OK") && lint_str.contains("\"ok\":true"));

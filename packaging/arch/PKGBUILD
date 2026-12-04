@@ -1,8 +1,8 @@
-# Maintainer: Hatem Saadallah <26145787+HatemSaadallah@users.noreply.github.com>
+# Template: the release workflow replaces @VERSION@ and attaches the result to each release.
 pkgname=forma-studio
-pkgver=0.4.2
+pkgver=@VERSION@
 pkgrel=1
-pkgdesc="Agent-native 3D video studio, watertight pure-Rust CAD kernel, and multilingual TTS engine"
+pkgdesc="HyperFrames-style 3D video studio and CLI on a watertight pure-Rust 3D kernel"
 arch=('x86_64' 'aarch64')
 url="https://github.com/HatemSaadallah/forma-studio"
 license=('GPL-3.0-or-later')
@@ -12,17 +12,17 @@ optdepends=(
   'python: required for free Edge Neural TTS & headless MP4 rendering'
   'ffmpeg: optional MP4 encoding via forma-studio shorts'
 )
-source=("${pkgname}-${pkgver}.tar.gz::https://github.com/HatemSaadallah/forma-studio/archive/refs/tags/v${pkgver}.tar.gz")
+source=("${pkgname}-${pkgver}.tar.gz::https://github.com/HatemSaadallah/forma-studio/archive/refs/tags/studio-v${pkgver}.tar.gz")
 sha256sums=('SKIP')
 
 build() {
-  cd "${srcdir}/${pkgname}-${pkgver}"
+  cd "${srcdir}/${pkgname}-studio-v${pkgver}"
   export RUSTUP_TOOLCHAIN=stable
   cargo build --release --locked -p forma-cli -p forma-mcp -p forma-studio
 }
 
 package() {
-  cd "${srcdir}/${pkgname}-${pkgver}"
+  cd "${srcdir}/${pkgname}-studio-v${pkgver}"
   install -Dm755 "target/release/forma-studio" "${pkgdir}/usr/bin/forma-studio"
   install -Dm755 "target/release/forma" "${pkgdir}/usr/bin/forma"
   install -Dm755 "target/release/forma-mcp" "${pkgdir}/usr/bin/forma-mcp"

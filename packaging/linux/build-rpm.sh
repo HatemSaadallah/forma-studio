@@ -19,6 +19,7 @@ cp packaging/linux/forma-studio.spec "$TOPDIR/SPECS/"
 rpmbuild -bb \
   --define "_topdir $TOPDIR" \
   --define "version ${VERSION}" \
+  --define "dist %{nil}" \
   "$TOPDIR/SPECS/forma-studio.spec"
 
 mkdir -p "$OUT_DIR"

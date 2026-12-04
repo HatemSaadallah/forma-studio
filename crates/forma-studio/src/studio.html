@@ -427,6 +427,21 @@
   }
   .field input:focus, .field select:focus { border-color: var(--cyan); }
   .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+  /* Version badge & update banner */
+  .app-version { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+  .update-banner {
+    position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 60;
+    display: none; align-items: center; gap: 10px; max-width: 92vw;
+    padding: 8px 10px 8px 14px; border-radius: 10px; font-size: 12.5px;
+    background: var(--panel-2); border: 1px solid var(--cyan); color: var(--text);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+  }
+  .update-banner.open { display: flex; }
+  .update-banner code { font-family: var(--mono); font-size: 11.5px; color: var(--cyan); }
+  .update-banner a { color: var(--cyan); }
+  .update-banner .x { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 15px; padding: 0 4px; }
+  .update-banner .x:hover { color: var(--text); }
 </style>
 </head>
 <body>
@@ -435,6 +450,7 @@
   <header class="topbar">
     <div class="top-left">
       <div class="brand"><span class="brand-dot"></span>FORMA STUDIO</div>
+      <span id="appVersion" class="app-version" title="Forma Studio version"></span>
       <span id="projName" class="proj-name">loading...</span>
       <span id="unitPill" class="badge">mm</span>
     </div>
@@ -458,6 +474,13 @@
       <button class="btn" id="btnSettings" title="Configure LLM/VLM provider">⚙ <span id="providerLabel">Demo</span></button>
     </div>
   </header>
+
+  <div id="updateBanner" class="update-banner" role="status" aria-live="polite">
+    <span>Forma Studio <strong id="updLatest"></strong> is available (you have <span id="updCurrent"></span>).
+      Run <code>forma-studio update</code> in a terminal.</span>
+    <a id="updNotes" href="#" target="_blank" rel="noopener">Release notes</a>
+    <button class="x" id="updDismiss" title="Dismiss" aria-label="Dismiss update notice">&times;</button>
+  </div>
 
   <!-- MAIN WORKSPACE -->
   <div class="workspace">
@@ -494,8 +517,8 @@
     <main class="center">
       <div class="center-bar">
         <div class="tab-bar" style="border:none;padding:0;background:transparent">
-          <button class="tab active" data-stage="viewport">3D Viewport</button>
           <button class="tab" data-stage="shorts">▶ 3D Video Studio</button>
+          <button class="tab active" data-stage="viewport">CAD Viewport</button>
           <button class="tab" data-stage="code">Code Editor</button>
           <button class="tab" data-stage="views">4-View &amp; Blueprint</button>
           <button class="tab" data-stage="diag">Diagnostics</button>
@@ -2963,13 +2986,37 @@
   connectSSE();
   fetchState().then(() => {
     const qp = new URLSearchParams(window.location.search);
-    if (qp.get("stage") === "shorts") switchStage("shorts");
+    const startStage = qp.get("stage") || "shorts";
+    if (document.getElementById(`stage-${startStage}`)) switchStage(startStage);
     if (qp.get("autoplay") === "0") {
       videoState.playing = false;
       document.getElementById("btnVidPlay").textContent = "▶ Play";
     }
   });
   requestAnimationFrame(renderFrame);
+
+  // Version + update notice (the server checks GitHub Releases in the background).
+  function checkForUpdate(attempt = 0) {
+    fetch("/api/update").then(r => r.json()).then(u => {
+      if (u.current) document.getElementById("appVersion").textContent = `v${u.current}`;
+      if (u.state === "checking" && attempt < 8) {
+        setTimeout(() => checkForUpdate(attempt + 1), 2500);
+        return;
+      }
+      if (!u.update_available || !u.latest) return;
+      if (localStorage.getItem("forma_update_dismissed") === u.latest) return;
+      document.getElementById("updLatest").textContent = `v${u.latest}`;
+      document.getElementById("updCurrent").textContent = `v${u.current}`;
+      const notes = document.getElementById("updNotes");
+      if (u.url) notes.href = u.url; else notes.style.display = "none";
+      document.getElementById("updateBanner").classList.add("open");
+      document.getElementById("updDismiss").onclick = () => {
+        localStorage.setItem("forma_update_dismissed", u.latest);
+        document.getElementById("updateBanner").classList.remove("open");
+      };
+    }).catch(() => {});
+  }
+  if (!captureMode) checkForUpdate();
 })();
 </script>
 </body>
