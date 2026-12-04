@@ -4,6 +4,9 @@ Forma Studio — Deterministic Frame-Accurate 3D Video Renderer (HyperFrames for
 Usage:
   python scripts/render_video.py <project_dir> <output.mp4> [fps=24]
 
+Example:
+  python scripts/render_video.py examples/arabic-news-short examples/arabic-news-short/dist/short.mp4 24
+
 Requires:
   - Compiled `forma-studio` release binary (`cargo build --release -p forma-studio`)
   - Chrome or Microsoft Edge installed locally

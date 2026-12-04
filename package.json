@@ -31,6 +31,13 @@
     "LICENSE"
   ],
   "scripts": {
+    "ui": "forma-studio preview ./examples/arabic-news-short",
+    "ui:arabic": "forma-studio preview ./examples/arabic-news-short",
+    "ui:character": "forma-studio preview ./examples/character-short",
+    "ui:cad": "forma-studio preview ./examples/tube-dac-cad",
+    "ui:hyperframes": "npx -y hyperframes preview ./hyperframes/examples/forma-3d-short",
+    "site": "python -m http.server 8080 --bind 127.0.0.1 --directory site",
+    "build:studio": "cargo build --release -p forma-cli -p forma-mcp -p forma-studio",
     "build:wasm": "RUSTFLAGS=\"--remap-path-prefix=$HOME=/home\" cargo build --locked --profile wasm-release --target wasm32-unknown-unknown -p forma-wasm && mkdir -p wasm && cp target/wasm32-unknown-unknown/wasm-release/forma_wasm.wasm wasm/forma.wasm",
     "test": "node tests/npm_smoke.mjs"
   },
@@ -53,11 +60,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/wrong-nebula/forma.git"
+    "url": "git+https://github.com/HatemSaadallah/forma-studio.git"
   },
-  "homepage": "https://github.com/wrong-nebula/forma#readme",
+  "homepage": "https://github.com/HatemSaadallah/forma-studio#readme",
   "bugs": {
-    "url": "https://github.com/wrong-nebula/forma/issues"
+    "url": "https://github.com/HatemSaadallah/forma-studio/issues"
   },
   "engines": {
     "node": ">=18.0.0"

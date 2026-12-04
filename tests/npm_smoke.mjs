@@ -70,7 +70,7 @@ section(flange, 0.0)
 
   // 3. Test every recipe inside SKILL.md via npm WASM CLI
   const skillMd = readFileSync(join(ROOT, "SKILL.md"), "utf-8");
-  const recipes = [...skillMd.matchAll(/```forma\n([\s\S]*?)\n```/g)].map((m) => m[1]);
+  const recipes = [...skillMd.matchAll(/```forma\r?\n([\s\S]*?)\r?\n```/g)].map((m) => m[1]);
   assert.ok(recipes.length >= 4, "SKILL.md has >=4 recipes");
   for (let i = 0; i < recipes.length; i++) {
     const out = execFileSync(process.execPath, [cli, "eval", "--strict"], {
