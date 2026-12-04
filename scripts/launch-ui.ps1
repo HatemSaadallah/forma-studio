@@ -1,17 +1,16 @@
 ﻿<#
 .SYNOPSIS
-  Launch Forma Studio UI, HyperFrames Web Studio UI, or the Landing Page locally.
+  Launch the Forma Studio UI or the landing page locally.
 
 .EXAMPLES
   .\scripts\launch-ui.ps1                        # Launch Forma Studio UI (60s Arabic 3D Short)
   .\scripts\launch-ui.ps1 -Scene character       # Launch Forma-Bot 3D Character Short
   .\scripts\launch-ui.ps1 -Scene cad             # Launch Vacuum-Tube DAC Parametric CAD Studio
   .\scripts\launch-ui.ps1 -Scene .\my-short      # Scaffold (if new) & launch custom project folder
-  .\scripts\launch-ui.ps1 -Mode hyperframes      # Launch official HyperFrames Studio UI (Node 22+)
   .\scripts\launch-ui.ps1 -Mode site             # Serve the product landing page (site/index.html)
 #>
 param(
-  [ValidateSet("studio", "hyperframes", "site")]
+  [ValidateSet("studio", "site")]
   [string]$Mode = "studio",
 
   [string]$Scene = "arabic",
@@ -62,19 +61,6 @@ if ($Mode -eq "site") {
     Start-Process (Join-Path $SiteDir "index.html")
   }
   exit 0
-}
-
-if ($Mode -eq "hyperframes") {
-  $HfDir = Join-Path $RepoRoot "hyperframes\examples\forma-3d-short"
-  Write-Host "==========================================================" -ForegroundColor Cyan
-  Write-Host "  HyperFrames Web Studio UI (Forma 3D x Three.js PBR)" -ForegroundColor Green
-  Write-Host "  Project : $HfDir"
-  Write-Host "  Port    : $Port"
-  Write-Host "==========================================================" -ForegroundColor Cyan
-  $ArgsList = @("-y", "hyperframes", "preview", $HfDir, "--port", "$Port")
-  if ($NoOpen) { $ArgsList += "--no-open" }
-  & npx @ArgsList
-  exit $LASTEXITCODE
 }
 
 # Default: Mode == "studio" (Native Pure-Rust Forma Studio UI)

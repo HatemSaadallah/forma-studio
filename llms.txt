@@ -1,19 +1,18 @@
 # Forma
 
-> A ~1.7 MB native / ~0.8 MB WASM pure-Rust headless 3D polyhedral modeling engine built for AI agents — Unix CLI, WASM library, and minimal-schema MCP server. Single static binary, zero GPU required, strict watertight solid verification, ~16.9 ms cold-start eval + export.
+> A ~1.7 MB native pure-Rust headless 3D polyhedral modeling engine built for AI agents — Unix CLI and minimal-schema MCP server, plus the Forma Studio 3D video app. Single static binary, zero GPU required, strict watertight solid verification, ~16.9 ms cold-start eval + export.
 
 ## Repository Map
 
 - [SKILL.md](SKILL.md): Ready-to-use Agent Skill (`name: forma`) with 5-step workflow, full syntax cheat sheet, verified recipes, and troubleshooting
-- [README.md](README.md): Overview, quickstart, npm/CLI/MCP usage, and full 12-model / 10-lab benchmarks
+- [README.md](README.md): Forma Studio overview, install, video workflow, and CLI reference
 - [AGENTS.md](AGENTS.md): Step-by-step integration guide for AI agents (MCP, CLI, constrained decoding, feedback loop)
 - [grammar/forma_pipe.gbnf](grammar/forma_pipe.gbnf): Formal GBNF grammar for zero-syntax-error constrained decoding (llama.cpp, vLLM, XGrammar)
 - [crates/forma-core](crates/forma-core): Pure-Rust double-precision polyhedral mesh kernel, BVH booleans, bevel, shell, subsurf, loft, thread, sweep, text3d, spatial queries, pure-Rust PNG/SVG renderer, GLB/faceted STEP/3MF/STL/OBJ exporters
 - [crates/forma-lang](crates/forma-lang): `Forma-Pipe` declarative modeling language evaluator
 - [crates/forma-cli](crates/forma-cli): `forma` CLI (`eval`, `render`, `draw`, `spec`)
 - [crates/forma-mcp](crates/forma-mcp): `forma-mcp` stdio JSON-RPC 2.0 MCP server (4 tools, 789 o200k tokens)
-- [crates/forma-server](crates/forma-server): Zero-dependency multi-threaded HTTP/1.1 headless microservice (`/health`, `/spec`, `/v1/eval`, `/v1/process`) + `Dockerfile`
-- [crates/forma-wasm](crates/forma-wasm): Zero-dependency WebAssembly core (`wasm/forma.wasm`, powers `forma-3d` on npm)
+- [crates/forma-studio](crates/forma-studio): `forma-studio` 3D video studio app (local UI + CLI)
 - [docs/VERIFICATION_REPORT.md](docs/VERIFICATION_REPORT.md): Independent geometric, slicer, Blender import, fuzz, and MCP verification
 - [docs/EXTENDED_BENCHMARK_REPORT.md](docs/EXTENDED_BENCHMARK_REPORT.md): Full 12-model / 10-lab cross-lab & reasoning-effort scaling study
 

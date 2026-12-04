@@ -2,7 +2,7 @@
 
 A **HyperFrames-style agent-native 3D modeling studio, project CLI, parametric registry, and autonomous Rust AI agent** built on top of **Forma**.
 
-- **Opt-in workspace crate** (excluded from `default-members` — adds `0` bytes and `0` MCP tokens to core `forma` / `forma-mcp` / `forma-3d`).
+- **Opt-in workspace crate** (excluded from `default-members` — adds `0` bytes and `0` MCP tokens to core `forma` / `forma-mcp`).
 - **Single native Rust binary** serving a zero-dependency, offline-capable **WebGL2 PBR Studio GUI** with live hot-reload.
 
 ---

@@ -1,6 +1,6 @@
 # Scripts Reference (`scripts/`)
 
-Helper scripts for launching the local Studio UIs and rendering deterministic 1080×1920 MP4 videos.
+Helper scripts for launching the local Studio UI and rendering deterministic 1080×1920 MP4 videos.
 
 ## 1. Launch Local UI (`launch-ui.ps1` / `launch-ui.sh`)
 
@@ -15,9 +15,6 @@ Helper scripts for launching the local Studio UIs and rendering deterministic 10
 .\scripts\launch-ui.ps1 -Scene cad          # 10-part Vacuum-Tube DAC Parametric CAD Assembly
 .\scripts\launch-ui.ps1 -Scene new          # Scaffold & open ./my-3d-short
 
-# Launch the official HyperFrames Web Studio UI (Three.js PBR + hf-seek)
-.\scripts\launch-ui.ps1 -Mode hyperframes
-
 # Serve the Product Landing Page locally (site/index.html)
 .\scripts\launch-ui.ps1 -Mode site -Port 8080
 
@@ -30,7 +27,6 @@ Helper scripts for launching the local Studio UIs and rendering deterministic 10
 ./scripts/launch-ui.sh
 ./scripts/launch-ui.sh --scene character
 ./scripts/launch-ui.sh --scene cad
-./scripts/launch-ui.sh --mode hyperframes
 ./scripts/launch-ui.sh --mode site --port 8080
 ```
 
