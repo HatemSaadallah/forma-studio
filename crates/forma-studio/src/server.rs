@@ -340,6 +340,27 @@ fn handle_connection(mut stream: TcpStream, state: Arc<StudioState>) {
                 &[],
             );
         }
+        ("GET", "/fonts/ibm-plex-arabic.woff2") => write_response(
+            &mut stream,
+            "200 OK",
+            "font/woff2",
+            include_bytes!("fonts/ibm-plex-sans-arabic-bold.woff2"),
+            &[],
+        ),
+        ("GET", "/fonts/ibm-plex-arabic-latin.woff2") => write_response(
+            &mut stream,
+            "200 OK",
+            "font/woff2",
+            include_bytes!("fonts/ibm-plex-sans-arabic-bold-latin.woff2"),
+            &[],
+        ),
+        ("GET", "/fonts/ibm-plex-arabic-license.txt") => write_response(
+            &mut stream,
+            "200 OK",
+            "text/plain; charset=utf-8",
+            include_bytes!("fonts/OFL-IBM-Plex-Sans-Arabic.txt"),
+            &[],
+        ),
         ("GET", "/api/events") => {
             handle_sse(stream, state);
         }

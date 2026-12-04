@@ -1514,6 +1514,14 @@ mod tests {
         assert!(html.starts_with("HTTP/1.1 200 OK"), "bad / response");
         assert!(html.contains("FORMA STUDIO") && html.contains("glCanvas"));
 
+        for path in ["/fonts/ibm-plex-arabic.woff2", "/fonts/ibm-plex-arabic-latin.woff2"] {
+            let raw = http_get(path);
+            let body = raw.windows(4).position(|w| w == b"\r\n\r\n").unwrap() + 4;
+            assert!(raw.starts_with(b"HTTP/1.1 200 OK"));
+            assert!(String::from_utf8_lossy(&raw[..body]).contains("Content-Type: font/woff2"));
+            assert!(raw[body..].starts_with(b"wOF2"));
+        }
+
         let state_raw = http_get("/api/state");
         let state_str = String::from_utf8_lossy(&state_raw);
         assert!(state_str.starts_with("HTTP/1.1 200 OK"));

@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Forma Studio — Agent-Native 3D Modeling</title>
 <style>
+  @font-face {
+    font-family: "IBM Plex Sans Arabic";
+    font-weight: 700;
+    src: url("/fonts/ibm-plex-arabic.woff2") format("woff2");
+    unicode-range: U+0600-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFC;
+  }
+  @font-face {
+    font-family: "IBM Plex Sans Arabic";
+    font-weight: 700;
+    src: url("/fonts/ibm-plex-arabic-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+2000-200B, U+2010-206F;
+  }
   :root {
     --bg: #090d16;
     --panel: #0f1523;
@@ -1678,6 +1690,12 @@
     document.getElementById("vidTimecode").textContent = `${videoState.t.toFixed(2).padStart(5, "0")}s / ${dur.toFixed(2)}s`;
   }
 
+  const arabicFont = '"IBM Plex Sans Arabic", "Segoe UI", "Tahoma", sans-serif';
+  let arabicFontReady = false;
+  document.fonts.load('700 40px "IBM Plex Sans Arabic"', "العربية 0123456789")
+    .then(() => { arabicFontReady = true; });
+  window.__formaCaptureReady = () => arabicFontReady;
+
   function renderVideoFrame(nowMs, pixelScale = 1) {
     if (!gl || !shortsCtx) return;
     const tl = activeTimeline();
@@ -1748,38 +1766,40 @@
 
     // Cinematic broadcast studio backdrop (deep obsidian + volumetric spotlight + subtle parallax grid glow)
     const bg = tl.background || {};
+    const editorialBackdrop = bg.style === "editorial";
     const grad = shortsCtx.createLinearGradient(0, 0, 0, H);
     grad.addColorStop(0, bg.top_color || "#0a142a");
-    grad.addColorStop(0.55, "#070e1d");
+    if (!editorialBackdrop) grad.addColorStop(0.55, "#070e1d");
     grad.addColorStop(1, bg.bottom_color || "#04070f");
     shortsCtx.fillStyle = grad;
     shortsCtx.fillRect(0, 0, W, H);
 
     // Volumetric cyan/amber studio spotlight halo behind 3D subject
     const spot = shortsCtx.createRadialGradient(W * 0.5, H * 0.48, 30, W * 0.5, H * 0.48, W * 0.78);
-    spot.addColorStop(0, "rgba(38, 132, 210, 0.24)");
-    spot.addColorStop(0.55, "rgba(18, 52, 108, 0.10)");
+    spot.addColorStop(0, editorialBackdrop ? "rgba(169, 135, 80, 0.24)" : "rgba(38, 132, 210, 0.24)");
+    spot.addColorStop(0.55, editorialBackdrop ? "rgba(120, 115, 91, 0.16)" : "rgba(18, 52, 108, 0.10)");
     spot.addColorStop(1, "rgba(4, 7, 15, 0)");
     shortsCtx.fillStyle = spot;
     shortsCtx.fillRect(0, 0, W, H);
 
     // Subtle deterministic background radar/studio rings (HyperFrames seeded visual polish)
-    shortsCtx.save();
-    shortsCtx.strokeStyle = "rgba(56, 189, 248, 0.065)";
-    shortsCtx.lineWidth = 1.5;
-    for (let r = 160; r <= 420; r += 85) {
-      shortsCtx.beginPath();
-      shortsCtx.arc(W * 0.5, H * 0.48, r + Math.sin(t * 0.8 + r) * 4, 0, Math.PI * 2);
-      shortsCtx.stroke();
+    if (!editorialBackdrop) {
+      shortsCtx.save();
+      shortsCtx.strokeStyle = "rgba(56, 189, 248, 0.065)";
+      shortsCtx.lineWidth = 1.5;
+      for (let r = 160; r <= 420; r += 85) {
+        shortsCtx.beginPath();
+        shortsCtx.arc(W * 0.5, H * 0.48, r + Math.sin(t * 0.8 + r) * 4, 0, Math.PI * 2);
+        shortsCtx.stroke();
+      }
+      shortsCtx.restore();
     }
-    shortsCtx.restore();
-
     const yOff = asp === "9:16" ? 125 : 0;
 
     // Subtle additive bloom pass on the 3D render + crisp main 3D beauty layer
     shortsCtx.save();
     shortsCtx.globalCompositeOperation = "screen";
-    shortsCtx.globalAlpha = 0.24;
+    shortsCtx.globalAlpha = editorialBackdrop ? 0.10 : 0.24;
     shortsCtx.filter = `blur(${14 * pixelScale}px) brightness(1.25)`;
     shortsCtx.drawImage(canvas, 0, yOff, glW, glH);
     shortsCtx.restore();
@@ -1801,11 +1821,20 @@
 
     // Top broadcast badge pill (with live crimson dot!)
     const hasArabic = (str) => /[\u0600-\u06FF]/.test(str || "");
-    if (bg.badge) {
+    if (bg.badge && editorialBackdrop) {
+      shortsCtx.save();
+      const badgeRtl = Boolean(tl.rtl || hasArabic(bg.badge));
+      shortsCtx.direction = badgeRtl ? "rtl" : "ltr";
+      shortsCtx.textAlign = badgeRtl ? "right" : "left";
+      shortsCtx.font = badgeRtl ? `700 21px ${arabicFont}` : '700 19px "Segoe UI", sans-serif';
+      shortsCtx.fillStyle = "#e9c88b";
+      shortsCtx.fillText(bg.badge, badgeRtl ? W - 54 : 54, asp === "9:16" ? 83 : 53);
+      shortsCtx.restore();
+    } else if (bg.badge) {
       const badgeRtl = Boolean(tl.rtl || hasArabic(bg.badge));
       shortsCtx.save();
       shortsCtx.font = badgeRtl
-        ? `700 20px "Segoe UI", "Tahoma", sans-serif`
+        ? `700 20px ${arabicFont}`
         : `700 18px ui-monospace, Menlo, monospace`;
       const bw = shortsCtx.measureText(bg.badge).width + 58;
       const by = asp === "9:16" ? 68 : 30;
@@ -1850,10 +1879,11 @@
         shortsCtx.fillStyle = ov.accent || "#f1f5f9";
         shortsCtx.strokeStyle = "#0a101d";
         shortsCtx.lineWidth = 3;
-        shortsCtx.font = `700 ${Math.round(fontSize * 0.7)}px "Segoe UI", "Tahoma", sans-serif`;
+        const labelFont = shortsCtx.direction === "rtl" ? arabicFont : '"Segoe UI", sans-serif';
+        shortsCtx.font = `700 ${Math.round(fontSize * 0.7)}px ${labelFont}`;
         shortsCtx.strokeText(ov.title || "", px, py - fontSize * 0.85);
         shortsCtx.fillText(ov.title || "", px, py - fontSize * 0.85);
-        shortsCtx.font = `800 ${Math.round(fontSize)}px "Segoe UI", "Tahoma", sans-serif`;
+        shortsCtx.font = `700 ${Math.round(fontSize)}px ${labelFont}`;
         shortsCtx.strokeText(ov.value || "", px, py);
         shortsCtx.fillText(ov.value || "", px, py);
         shortsCtx.restore();
@@ -1888,26 +1918,28 @@
         shortsCtx.fill();
 
         shortsCtx.textAlign = "center";
-        shortsCtx.font = `900 48px "Segoe UI", -apple-system, sans-serif`;
+        shortsCtx.font = ovRtl ? `700 48px ${arabicFont}` : '900 48px "Segoe UI", sans-serif';
         shortsCtx.fillStyle = acc;
         shortsCtx.fillText(ov.value || "", W / 2, cy + 58);
-        shortsCtx.font = `700 23px "Segoe UI", "Tahoma", sans-serif`;
+        shortsCtx.font = ovRtl ? `700 23px ${arabicFont}` : '700 23px "Segoe UI", sans-serif';
         shortsCtx.fillStyle = "#f1f5f9";
         shortsCtx.fillText(ov.title || "", W / 2, cy + 96);
       } else if (ov.kind === "source_pill") {
         const txt = ov.title || ov.value || "";
-        shortsCtx.font = `600 18px "Segoe UI", "Tahoma", sans-serif`;
+        shortsCtx.font = ovRtl ? `700 19px ${arabicFont}` : '600 18px "Segoe UI", sans-serif';
         const pw = shortsCtx.measureText(txt).width + 34;
         const py = asp === "9:16" ? H - 142 : H - 54;
-        shortsCtx.fillStyle = "rgba(10, 16, 28, 0.80)";
-        shortsCtx.strokeStyle = "rgba(148, 163, 184, 0.35)";
-        shortsCtx.lineWidth = 1.2;
-        shortsCtx.beginPath();
-        shortsCtx.roundRect((W - pw) / 2, py, pw, 34, 17);
-        shortsCtx.fill();
-        shortsCtx.stroke();
+        if (!editorialBackdrop) {
+          shortsCtx.fillStyle = "rgba(10, 16, 28, 0.80)";
+          shortsCtx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+          shortsCtx.lineWidth = 1.2;
+          shortsCtx.beginPath();
+          shortsCtx.roundRect((W - pw) / 2, py, pw, 34, 17);
+          shortsCtx.fill();
+          shortsCtx.stroke();
+        }
         shortsCtx.textAlign = "center";
-        shortsCtx.fillStyle = "#94a3b8";
+        shortsCtx.fillStyle = editorialBackdrop ? "#e5d6b7" : "#94a3b8";
         shortsCtx.fillText(txt, W / 2, py + 23);
       }
       shortsCtx.restore();
@@ -1935,9 +1967,11 @@
       }
 
       const isHook = cap.style === "hook";
-      const fontSize = isHook ? (asp === "9:16" ? 44 : 40) : (asp === "9:16" ? 40 : 34);
+      const editorial = cap.style === "editorial";
+      const fontSize = editorial ? (asp === "9:16" ? 43 : 36)
+        : isHook ? (asp === "9:16" ? 44 : 40) : (asp === "9:16" ? 40 : 34);
       shortsCtx.font = isRtl
-        ? `800 ${fontSize}px "Segoe UI", "Tahoma", "Arial", sans-serif`
+        ? `700 ${fontSize}px ${arabicFont}`
         : `900 ${fontSize}px -apple-system, BlinkMacSystemFont, Inter, sans-serif`;
 
       const maxW = W - 96;
@@ -1951,7 +1985,7 @@
       }
       if (cur.length) lines.push(cur);
 
-      const lineH = fontSize + 20;
+      const lineH = fontSize + (editorial ? 13 : 20);
       const popIn = easeVal("easeOut", Math.min(1, (t - cap.start) / 0.14));
       let startY = isHook
         ? (asp === "9:16" ? 275 : 118)
@@ -1960,32 +1994,49 @@
       shortsCtx.save();
       shortsCtx.globalAlpha = popIn;
       shortsCtx.direction = isRtl ? "rtl" : "ltr";
+      if (editorial) {
+        const top = startY - fontSize - 16;
+        const bottom = startY + (lines.length - 1) * lineH + 25;
+        const wash = shortsCtx.createLinearGradient(0, top, 0, bottom);
+        wash.addColorStop(0, "rgba(10, 15, 20, 0.00)");
+        wash.addColorStop(0.42, "rgba(10, 15, 20, 0.83)");
+        wash.addColorStop(1, "rgba(10, 15, 20, 0.00)");
+        shortsCtx.fillStyle = wash;
+        shortsCtx.fillRect(0, top, W, bottom - top);
+      }
       for (const ln of lines) {
         const fullTxt = ln.map(x => x.w).join(" ");
         const totalW = shortsCtx.measureText(fullTxt).width;
-        shortsCtx.fillStyle = "rgba(5, 9, 18, 0.78)";
-        shortsCtx.strokeStyle = "rgba(255, 255, 255, 0.10)";
-        shortsCtx.lineWidth = 1.2;
-        shortsCtx.beginPath();
-        shortsCtx.roundRect((W - totalW) * 0.5 - 24, startY - fontSize + 2, totalW + 48, fontSize + 18, 15);
-        shortsCtx.fill();
-        shortsCtx.stroke();
+        if (!editorial) {
+          shortsCtx.fillStyle = "rgba(5, 9, 18, 0.78)";
+          shortsCtx.strokeStyle = "rgba(255, 255, 255, 0.10)";
+          shortsCtx.lineWidth = 1.2;
+          shortsCtx.beginPath();
+          shortsCtx.roundRect((W - totalW) * 0.5 - 24, startY - fontSize + 2, totalW + 48, fontSize + 18, 15);
+          shortsCtx.fill();
+          shortsCtx.stroke();
+        }
 
         const spW = shortsCtx.measureText(" ").width;
         let x = isRtl ? (W + totalW) * 0.5 : (W - totalW) * 0.5;
         for (const tok of ln) {
           const wW = shortsCtx.measureText(tok.w).width;
           const cx = isRtl ? (x - wW * 0.5) : (x + wW * 0.5);
-          const isAct = tok.idx === activeIdx;
+          const isAct = tok.idx === activeIdx && (!editorial || timedWords);
           shortsCtx.save();
           shortsCtx.translate(cx, startY);
-          if (isAct) shortsCtx.scale(1.10, 1.10);
+          if (isAct && !editorial) shortsCtx.scale(1.10, 1.10);
           shortsCtx.textAlign = "center";
           shortsCtx.lineWidth = 8;
           shortsCtx.lineJoin = "round";
           shortsCtx.strokeStyle = "rgba(4, 7, 14, 0.96)";
-          shortsCtx.strokeText(tok.w, 0, 0);
-          shortsCtx.fillStyle = isAct ? (cap.accent || "#38bdf8") : (tok.idx < activeIdx ? "#ffffff" : "#cbd5e1");
+          if (editorial) {
+            shortsCtx.shadowColor = "#080d13";
+            shortsCtx.shadowBlur = 9 * pixelScale;
+          } else {
+            shortsCtx.strokeText(tok.w, 0, 0);
+          }
+          shortsCtx.fillStyle = isAct ? (cap.accent || "#38bdf8") : (editorial ? "#f8f3e7" : tok.idx < activeIdx ? "#ffffff" : "#cbd5e1");
           shortsCtx.fillText(tok.w, 0, 0);
           shortsCtx.restore();
           x = isRtl ? (x - wW - spW) : (x + wW + spW);
@@ -1997,10 +2048,12 @@
     }
 
     // Bottom progress bar
-    shortsCtx.fillStyle = "rgba(56, 189, 248, 0.20)";
-    shortsCtx.fillRect(0, H - 6, W, 6);
-    shortsCtx.fillStyle = "#38bdf8";
-    shortsCtx.fillRect(0, H - 6, W * (t / dur), 6);
+    if (!editorialBackdrop) {
+      shortsCtx.fillStyle = "rgba(56, 189, 248, 0.20)";
+      shortsCtx.fillRect(0, H - 6, W, 6);
+      shortsCtx.fillStyle = "#38bdf8";
+      shortsCtx.fillRect(0, H - 6, W * (t / dur), 6);
+    }
   }
 
   // Video Transport, Audio Sync, Scrubbing & Headless Seek API

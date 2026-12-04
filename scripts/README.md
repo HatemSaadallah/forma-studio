@@ -55,4 +55,6 @@ python scripts/render_video.py examples/arabic-news-short examples/arabic-news-s
 
 `--sharpen` applies a light luma-only filter. `--normalize-audio` measures the timeline mix before export and targets −16 LUFS with a −2 dBTP ceiling. FFmpeg pads shorter audio tracks with silence through the final video frame.
 
+Forma bundles IBM Plex Sans Arabic and loads it before capture. Set `rtl: true` for Arabic text, `style: "editorial"` on captions for quiet word emphasis, and `background.style: "editorial"` for a frame without broadcast graphics.
+
 The script uses the FFmpeg binary provided by `imageio-ffmpeg`. Set `IMAGEIO_FFMPEG_EXE` to use an installed build with the `libx264` encoder and the `colorspace`, `unsharp`, and `loudnorm` filters.

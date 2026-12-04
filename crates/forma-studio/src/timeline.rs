@@ -61,6 +61,9 @@ fn default_duration() -> f64 {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BackgroundStyle {
+    /// Optional "editorial" backdrop with a softer spotlight and clean frame edges.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
     #[serde(default = "default_bg_top")]
     pub top_color: String,
     #[serde(default = "default_bg_bot")]
@@ -87,6 +90,7 @@ fn default_true() -> bool {
 impl Default for BackgroundStyle {
     fn default() -> Self {
         Self {
+            style: None,
             top_color: default_bg_top(),
             bottom_color: default_bg_bot(),
             badge: default_badge(),
@@ -226,7 +230,7 @@ pub struct CaptionClip {
     pub start: f64,
     pub end: f64,
     pub text: String,
-    /// "hook" (large top title) | "subtitle" (energetic lower-center word-pop) | "callout" (accent pill)
+    /// "hook" (large title) | "subtitle" (word-pop) | "editorial" (quiet word emphasis) | "callout" (accent pill)
     #[serde(default = "default_caption_style")]
     pub style: String,
     /// Accent color for the active spoken word

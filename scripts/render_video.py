@@ -204,7 +204,8 @@ def main():
         for _ in range(80):
             ready = cdp_eval(
                 ws, mid,
-                "typeof window.__formaSeek === 'function' && document.getElementById('partsCount')?.textContent !== '0'",
+                "typeof window.__formaSeek === 'function' && document.getElementById('partsCount')?.textContent !== '0'"
+                " && (window.__formaCaptureReady?.() ?? true)",
             )
             mid += 1
             if ready:
