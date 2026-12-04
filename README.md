@@ -153,7 +153,24 @@ forma-studio tts ./my-short \
 forma-studio preview ./my-short
 ```
 
-### B. Direct Scenes with the Autonomous AI Agent
+### B. Command-Driven 3D Direction (`@word` Cues, Toric Auto-Framing, Linter & Contact Sheets)
+```bash
+# Bind 3D animations & Toric camera shots directly to spoken words (auto-resyncs whenever TTS changes!)
+forma-studio shot add ./examples/arabic-news-short --style medium-closeup --focus anchor_head --at "0..@word('هرمز')"
+forma-studio anim add ./examples/arabic-news-short bar_brent --action pop_in --at "@word('برنت')" --dur 0.8s
+
+# Run the <50ms 3D Spatial, Physics & Camera Frustum Linter (floating parts, collisions, 9:16 safe-zones, occlusions)
+forma-studio lint ./examples/arabic-news-short
+
+# Render a zero-GPU 4x3 storyboard contact sheet PNG with timecodes & 9:16 safe-zone guides in ~140ms
+forma-studio snapshot ./examples/arabic-news-short --grid 4x3 --out ./examples/arabic-news-short/dist/review.png
+
+# Compose verified Forma-Pipe blocks OR import external .glb / .vrm assets alongside procedural CAD
+forma-studio asset add-block ./my-short robo_host --as cohost
+forma-studio asset import ./my-short ./tanker.glb --as hero_tanker --scale-size 24 --at 10,0,0
+```
+
+### C. Direct Scenes with the Autonomous AI Agent
 Configure `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, or local `Ollama` via Studio **⚙ Settings** or environment variables:
 ```bash
 forma-studio agent ./my-short \
@@ -161,7 +178,7 @@ forma-studio agent ./my-short \
   --prompt "Add a second camera shot where Forma-Bot walks forward, points at a copper loft duct, and slices it open with bold kinetic captions"
 ```
 
-### C. Render Frame-Accurate 1080×1920 MP4 Headlessly
+### D. Render Frame-Accurate 1080×1920 MP4 Headlessly
 ```bash
 pip install websocket-client imageio-ffmpeg
 python scripts/render_video.py ./examples/arabic-news-short ./examples/arabic-news-short/dist/hormuz_arabic_short_60s.mp4 24
@@ -191,12 +208,27 @@ git tag v0.4.2 && git push origin v0.4.2
 ## 7. CLI Reference & Testing
 
 ```bash
+# Workspace & Studio UI
 forma-studio init [dir] [--template short|enclosure|flange|mug|blank] [--name NAME]
 forma-studio preview [dir] [--port 4173] [--host 127.0.0.1] [--no-open]
 forma-studio check [dir]
 forma-studio build [dir] [--out dist]
+
+# 3D Cinematography, Semantic Cues, Spatial Linter & Storyboard Snapshots
+forma-studio lint [dir] [--json] [--strict]
+forma-studio shot add [dir] --style <establish|hero|medium|closeup|over-shoulder|low-angle|top-down|cutaway> --focus <part|all> --at <0..4|"@word('...')"> [--dur 4s] [--from PART] [--orbit DEG] [--dolly MULT]
+forma-studio shot reframe [dir] | forma-studio shot list [dir]
+forma-studio anim add [dir] <target> --action <pop_in|spin|hover|wave|talk|point_right|...> --at <0..3|"@word('...')"> [--dur 1.0s]
+forma-studio cue sync [dir] | forma-studio cue set [dir] <name> <sec> | forma-studio cue list [dir]
+forma-studio snapshot [dir] [--grid 4x3] [--at 0,2.5,5] [--no-safe-zones] [--out review.png]
+
+# Hybrid .glb Assets, Registry Blocks, Neural TTS & AI Agent
+forma-studio asset import [dir] <file.glb> [--as NAME] [--scale-size NUM] [--at x,y,z]
+forma-studio asset add-block [dir] <block_id> [--as NAME] | forma-studio asset blocks
+forma-studio asset generate [dir] --prompt "..." --as NAME [--cmd "..."] [--scale-size NUM]
+forma-studio asset list [dir] | forma-studio asset remove [dir] <name>
+forma-studio tts [dir] [--text "..."] [--from-timeline] [--provider edge|openai|elevenlabs] [--voice NAME] [--rate +10%]
 forma-studio shorts [dir] [--out shorts] [--param NAME] [--frames 48] [--fps 24] [--size 768] [--hook "..."]
-forma-studio tts [dir] [--text "..."] [--from-timeline] [--provider edge|openai|elevenlabs] [--voice NAME] [--rate +10%] [--out assets/voiceover.mp3]
 forma-studio agent [dir] --prompt "..." [--provider openai|anthropic|gemini|openrouter|ollama|demo] [--model MODEL]
 ```
 

@@ -10,9 +10,12 @@ use crate::project::{
     EvalBundleResult,
 };
 use crate::registry::{get_registry_item, search_registry};
-use crate::timeline::{load_timeline, save_timeline, TimelineDoc};
+use crate::director::{reframe_tagged_shots, solve_toric_shot, ShotRequest};
+use crate::lint::lint_project;
+use crate::snapshot::{render_contact_sheet_png, SnapshotOptions};
+use crate::timeline::{load_timeline, resolve_timeline_cues, save_timeline, TimelineDoc};
 use crate::tts::{generate_tts, TtsRequest, VOICE_PRESETS};
-use crate::viewport::serialize_scene_viewport;
+use crate::viewport::serialize_project_viewport;
 use forma_core::export::{export_mesh_bytes_with_unit, write_scene_glb_bytes_with_unit};
 use forma_core::render::{
     render_blueprint_svg_string, render_quad_png_bytes, render_view_png_bytes,
@@ -73,7 +76,7 @@ impl StudioState {
         let eval_guard = self.last_eval.lock().unwrap();
         match &*eval_guard {
             Ok(ev) => {
-                let viewport = serialize_scene_viewport(&ev.scene);
+                let viewport = serialize_project_viewport(&self.root, &ev.scene, &manifest);
                 json!({
                     "ok": ev.observation.ok,
                     "eval_error": null,
@@ -360,6 +363,78 @@ fn handle_connection(mut stream: TcpStream, state: Arc<StudioState>) {
                 Err(e) => write_json(&mut stream, "400 Bad Request", &json!({ "error": e.to_string() })),
             }
         }
+        ("GET", "/api/lint") => match lint_project(&state.root) {
+            Ok(rep) => write_json(&mut stream, "200 OK", &json!(rep)),
+            Err(e) => write_json(&mut stream, "422 Unprocessable Entity", &json!({ "error": e })),
+        },
+        ("GET", "/api/snapshot") => {
+            let mut opts = SnapshotOptions::default();
+            if let Some(g) = req.query.get("grid") {
+                if let Some((c, r)) = g.split_once('x') {
+                    opts.cols = c.parse().unwrap_or(4);
+                    opts.rows = r.parse().unwrap_or(3);
+                }
+            }
+            if let Some(sz) = req.query.get("safe_zones") {
+                opts.safe_zones = sz != "0" && sz != "false";
+            }
+            match render_contact_sheet_png(&state.root, &opts) {
+                Ok((png, _)) => write_response(&mut stream, "200 OK", "image/png", &png, &[]),
+                Err(e) => write_json(&mut stream, "422 Unprocessable Entity", &json!({ "error": e })),
+            }
+        }
+        ("POST", "/api/director/shot") => {
+            match serde_json::from_slice::<ShotRequest>(&req.body) {
+                Ok(shot_req) => {
+                    let manifest = load_manifest(&state.root).unwrap_or_default();
+                    let ev_res = evaluate_project(&state.root, false, None);
+                    match ev_res {
+                        Ok(ev) => {
+                            let vp = serialize_project_viewport(&state.root, &ev.scene, &manifest);
+                            let mut tl = load_timeline(&state.root);
+                            match solve_toric_shot(&vp, &tl, &shot_req) {
+                                Ok(shot) => {
+                                    if let Some(pos) = tl.shots.iter().position(|s| s.id == shot.id) {
+                                        tl.shots[pos] = shot.clone();
+                                    } else {
+                                        tl.shots.push(shot.clone());
+                                    }
+                                    tl.shots.sort_by(|a, b| a.start.partial_cmp(&b.start).unwrap_or(std::cmp::Ordering::Equal));
+                                    let _ = save_timeline(&state.root, &tl);
+                                    state.broadcast("scene_updated", &json!({ "ts": now_unix() }).to_string());
+                                    write_json(&mut stream, "200 OK", &json!({ "ok": true, "shot": shot, "timeline": tl }));
+                                }
+                                Err(e) => write_json(&mut stream, "422 Unprocessable Entity", &json!({ "error": e })),
+                            }
+                        }
+                        Err(e) => write_json(&mut stream, "422 Unprocessable Entity", &json!({ "error": e })),
+                    }
+                }
+                Err(e) => write_json(&mut stream, "400 Bad Request", &json!({ "error": e.to_string() })),
+            }
+        }
+        ("POST", "/api/director/reframe") => {
+            let manifest = load_manifest(&state.root).unwrap_or_default();
+            match evaluate_project(&state.root, false, None) {
+                Ok(ev) => {
+                    let vp = serialize_project_viewport(&state.root, &ev.scene, &manifest);
+                    let mut tl = load_timeline(&state.root);
+                    let reframed = reframe_tagged_shots(&vp, &mut tl);
+                    let cues = resolve_timeline_cues(&mut tl);
+                    let _ = save_timeline(&state.root, &tl);
+                    state.broadcast("scene_updated", &json!({ "ts": now_unix() }).to_string());
+                    write_json(&mut stream, "200 OK", &json!({ "ok": true, "reframed": reframed, "cues": cues, "timeline": tl }));
+                }
+                Err(e) => write_json(&mut stream, "422 Unprocessable Entity", &json!({ "error": e })),
+            }
+        }
+        ("POST", "/api/cues/sync") => {
+            let mut tl = load_timeline(&state.root);
+            let rep = resolve_timeline_cues(&mut tl);
+            let _ = save_timeline(&state.root, &tl);
+            state.broadcast("scene_updated", &json!({ "ts": now_unix() }).to_string());
+            write_json(&mut stream, "200 OK", &json!({ "ok": true, "report": rep, "timeline": tl }));
+        }
         ("GET", "/api/tts/voices") => {
             write_json(&mut stream, "200 OK", &json!({ "voices": VOICE_PRESETS }));
         }
@@ -415,6 +490,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<StudioState>) {
                         "svg" => "image/svg+xml",
                         "mp4" => "video/mp4",
                         "webm" => "video/webm",
+                        "glb" | "vrm" => "model/gltf-binary",
                         _ => "application/octet-stream",
                     };
                     write_response(&mut stream, "200 OK", mime, &bytes, &[]);

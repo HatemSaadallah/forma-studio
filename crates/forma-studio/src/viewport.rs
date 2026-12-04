@@ -126,6 +126,20 @@ pub fn serialize_scene_viewport(scene: &Scene) -> ViewportPayload {
     }
 }
 
+/// Build a complete `ViewportPayload` combining procedural `.forma` parts AND any external
+/// `.glb` / `.vrm` assets declared in `forma.json`.
+pub fn serialize_project_viewport(
+    project_root: &std::path::Path,
+    scene: &Scene,
+    manifest: &crate::project::FormaManifest,
+) -> ViewportPayload {
+    let mut vp = serialize_scene_viewport(scene);
+    if !manifest.assets.is_empty() {
+        crate::glb_import::append_manifest_assets_to_viewport(project_root, manifest, &mut vp);
+    }
+    vp
+}
+
 fn default_part_palette(idx: usize) -> [f32; 3] {
     const PALETTE: [[f32; 3]; 6] = [
         [0.56, 0.72, 0.86],

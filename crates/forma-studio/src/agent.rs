@@ -7,8 +7,13 @@ use crate::project::{
     safe_project_path, ParamDef,
 };
 use crate::registry::{get_registry_item, search_registry};
+use crate::director::{solve_toric_shot, ShotRequest};
+use crate::glb_import::{add_registry_block_to_project, import_external_glb};
+use crate::lint::lint_project;
+use crate::snapshot::{render_contact_sheet_png, SnapshotOptions};
 use crate::timeline::{load_timeline, save_timeline, TimelineDoc};
 use crate::tts::{generate_tts, TtsRequest};
+use crate::viewport::serialize_project_viewport;
 use forma_core::render::{render_quad_png_bytes, render_view_png_bytes};
 use forma_lang::{spec_topic, SPEC_PIPE};
 use serde::{Deserialize, Serialize};
@@ -401,7 +406,7 @@ fn tool_definitions_generic() -> Vec<Value> {
         }),
         json!({
             "name": "generate_tts",
-            "description": "Synthesize a voiceover MP3 (Arabic, English, French, etc.) and automatically attach it to timeline.json. Supports 'edge' (free neural voices like ar-SA-HamedNeural, en-US-AndrewNeural), 'openai', and 'elevenlabs'.",
+            "description": "Synthesize a voiceover MP3 (Arabic, English, French, etc.) and automatically attach it to timeline.json. Supports 'edge' (free neural voices like ar-SA-HamedNeural, en-US-AndrewNeural), 'openai', and 'elevenlabs'. Automatically re-syncs any @word('...') cues!",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -410,6 +415,54 @@ fn tool_definitions_generic() -> Vec<Value> {
                     "voice": { "type": "string", "description": "Voice name/ID e.g. ar-SA-HamedNeural, ar-EG-ShakirNeural, en-US-AndrewNeural, onyx" },
                     "rate": { "type": "string", "description": "Speed adjustment for edge TTS e.g. +10%, +0%, -5%" },
                     "from_timeline": { "type": "boolean" }
+                }
+            }
+        }),
+        json!({
+            "name": "add_camera_shot",
+            "description": "Solve & add an auto-framed, un-occluded Toric camera shot to timeline.json. Supports semantic styles ('establish', 'hero', 'medium', 'closeup', 'over-shoulder', 'low-angle', 'top-down', 'cutaway') and @word('...') cue triggers.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "description": "Optional shot ID (e.g. 'shot_2')" },
+                    "at": { "type": "string", "description": "Time span or cue e.g. '0..4.5' or \"@word('هرمز')..@word('برنت')\" or \"@word('quantum')\"" },
+                    "dur": { "type": "number", "description": "Duration in seconds when `at` is a single cue" },
+                    "style": { "type": "string", "description": "establish | hero | medium | closeup | over-shoulder | low-angle | top-down | cutaway" },
+                    "focus": { "type": "string", "description": "Part name, comma-separated parts, character prefix, or 'all'" },
+                    "from_subject": { "type": "string", "description": "Foreground character/part for 'over-shoulder' shots" },
+                    "orbit_deg": { "type": "number", "description": "Orbit sweep angle in degrees" },
+                    "dolly": { "type": "number", "description": "Distance multiplier (<1 pushes in, >1 pulls out)" }
+                },
+                "required": ["at", "style", "focus"]
+            }
+        }),
+        json!({
+            "name": "lint_scene",
+            "description": "Run the 3D Spatial, Physics & Camera Linter (<30ms): checks manifold geometry, @word/@cue triggers, floating objects, part collisions, 9:16 safe-zone cropping, and raycast camera occlusions.",
+            "parameters": { "type": "object", "properties": {} }
+        }),
+        json!({
+            "name": "inspect_contact_sheet",
+            "description": "Render a 4x3 (12-frame) multi-timestamp storyboard PNG across timeline.json with 9:16 safe-zone guides and timecodes so you can visually critique pacing, framing, and motion in one glance.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "cols": { "type": "integer", "description": "Grid columns (default 4)" },
+                    "rows": { "type": "integer", "description": "Grid rows (default 3)" }
+                }
+            }
+        }),
+        json!({
+            "name": "import_glb_asset",
+            "description": "Import an external .glb/.vrm 3D model into assets/ + forma.json OR add a verified Forma-Pipe block from the registry (`block_id`).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "glb_path": { "type": "string", "description": "Path to .glb/.vrm file to import" },
+                    "block_id": { "type": "string", "description": "Alternatively, a verified registry block ID (e.g. 'robo_host', 'studio_stage')" },
+                    "as_name": { "type": "string", "description": "Scene part name" },
+                    "target_size": { "type": "number", "description": "Optional max dimension in project units" },
+                    "pos": { "type": "array", "items": { "type": "number" }, "description": "[x, y, z] placement" }
                 }
             }
         }),
@@ -745,6 +798,134 @@ fn execute_tool(
                     image_png_b64: None,
                     mutated: false,
                 },
+            }
+        }
+        "add_camera_shot" => {
+            let shot_req: ShotRequest = serde_json::from_value(args.clone()).unwrap_or_default();
+            let manifest = load_manifest(root).unwrap_or_default();
+            match evaluate_project(root, false, None) {
+                Ok(ev) => {
+                    let vp = serialize_project_viewport(root, &ev.scene, &manifest);
+                    let mut tl = load_timeline(root);
+                    match solve_toric_shot(&vp, &tl, &shot_req) {
+                        Ok(shot) => {
+                            if let Some(pos) = tl.shots.iter().position(|s| s.id == shot.id) {
+                                tl.shots[pos] = shot.clone();
+                            } else {
+                                tl.shots.push(shot.clone());
+                            }
+                            tl.shots.sort_by(|a, b| a.start.partial_cmp(&b.start).unwrap_or(std::cmp::Ordering::Equal));
+                            let _ = save_timeline(root, &tl);
+                            ToolExecOutcome {
+                                text: format!(
+                                    "OK solved Toric shot '{}' ({:.2}s..{:.2}s, style={}, focus={}, dist={:.1}->{:.1}, yaw={:.2}->{:.2})",
+                                    shot.id, shot.start, shot.end, shot_req.style, shot_req.focus, shot.dist_from, shot.dist_to, shot.yaw_from, shot.yaw_to
+                                ),
+                                image_png_b64: None,
+                                mutated: true,
+                            }
+                        }
+                        Err(e) => ToolExecOutcome {
+                            text: format!("SHOT ERR: {e}"),
+                            image_png_b64: None,
+                            mutated: false,
+                        },
+                    }
+                }
+                Err(e) => ToolExecOutcome {
+                    text: format!("EVAL ERR: {e}"),
+                    image_png_b64: None,
+                    mutated: false,
+                },
+            }
+        }
+        "lint_scene" => match lint_project(root) {
+            Ok(rep) => ToolExecOutcome {
+                text: rep.summary_text,
+                image_png_b64: None,
+                mutated: false,
+            },
+            Err(e) => ToolExecOutcome {
+                text: format!("LINT ERR: {e}"),
+                image_png_b64: None,
+                mutated: false,
+            },
+        },
+        "inspect_contact_sheet" => {
+            let mut opts = SnapshotOptions::default();
+            if let Some(c) = args.get("cols").and_then(|v| v.as_u64()) {
+                opts.cols = c as usize;
+            }
+            if let Some(r) = args.get("rows").and_then(|v| v.as_u64()) {
+                opts.rows = r as usize;
+            }
+            match render_contact_sheet_png(root, &opts) {
+                Ok((png, res)) => ToolExecOutcome {
+                    text: format!(
+                        "Rendered {}x{} contact-sheet PNG ({} tiles across {:?}s, {} KB in {:.1}ms). Inspect camera framing, 9:16 safe-zones, and animation progression.",
+                        opts.cols, opts.rows, res.tiles, res.timestamps, res.bytes / 1024, res.elapsed_ms
+                    ),
+                    image_png_b64: Some(base64_encode(&png)),
+                    mutated: false,
+                },
+                Err(e) => ToolExecOutcome {
+                    text: format!("SNAPSHOT ERR: {e}"),
+                    image_png_b64: None,
+                    mutated: false,
+                },
+            }
+        }
+        "import_glb_asset" => {
+            let as_name = args.get("as_name").and_then(|v| v.as_str());
+            if let Some(block_id) = args.get("block_id").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+                match add_registry_block_to_project(root, block_id, as_name) {
+                    Ok(rel) => ToolExecOutcome {
+                        text: format!("OK added registry block '{block_id}' into {rel} and wired @include"),
+                        image_png_b64: None,
+                        mutated: true,
+                    },
+                    Err(e) => ToolExecOutcome {
+                        text: format!("BLOCK ERR: {e}"),
+                        image_png_b64: None,
+                        mutated: false,
+                    },
+                }
+            } else if let Some(glb_p) = args.get("glb_path").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+                let target_size = args.get("target_size").and_then(|v| v.as_f64());
+                let pos = args
+                    .get("pos")
+                    .and_then(|v| v.as_array())
+                    .map(|a| {
+                        [
+                            a.first().and_then(|x| x.as_f64()).unwrap_or(0.0),
+                            a.get(1).and_then(|x| x.as_f64()).unwrap_or(0.0),
+                            a.get(2).and_then(|x| x.as_f64()).unwrap_or(0.0),
+                        ]
+                    })
+                    .unwrap_or([0.0, 0.0, 0.0]);
+                let src = std::path::Path::new(glb_p);
+                let resolved = if src.is_absolute() { src.to_path_buf() } else { root.join(src) };
+                match import_external_glb(root, &resolved, as_name, target_size, 1.0, pos, [0.0; 3], true) {
+                    Ok((def, sum)) => ToolExecOutcome {
+                        text: format!(
+                            "OK imported '{}' ({} tris, size=[{:.1},{:.1},{:.1}], clips={:?})",
+                            def.name, sum.triangles, sum.size[0], sum.size[1], sum.size[2], sum.animation_clips
+                        ),
+                        image_png_b64: None,
+                        mutated: true,
+                    },
+                    Err(e) => ToolExecOutcome {
+                        text: format!("GLB IMPORT ERR: {e}"),
+                        image_png_b64: None,
+                        mutated: false,
+                    },
+                }
+            } else {
+                ToolExecOutcome {
+                    text: "ERR: provide either 'glb_path' or 'block_id'".into(),
+                    image_png_b64: None,
+                    mutated: false,
+                }
             }
         }
         other => ToolExecOutcome {

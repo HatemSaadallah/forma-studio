@@ -540,6 +540,9 @@
               </div>
               <div class="video-transport-grp">
                 <span id="shortStatus" style="font-family:var(--mono);font-size:11px;color:var(--muted)">Driven by timeline.json</span>
+                <button class="btn sm" id="btnLint3d" title="Run 3D Spatial, Physics & Camera Frustum Linter">✓ Lint 3D</button>
+                <button class="btn sm" id="btnContactSheet" title="Open 4x3 Multi-Frame Storyboard Contact Sheet PNG">⊞ Contact Sheet</button>
+                <button class="btn sm" id="btnReframeShots" title="Re-sync @word/@cue triggers & auto-reframe tagged shots">⟳ Sync &amp; Reframe</button>
                 <button class="btn sm" id="btnOpenTts" title="Generate AI Voiceover (Arabic, English, etc.)">🎙 Voiceover TTS</button>
                 <button class="btn sm" id="btnEditTimeline">Edit timeline.json</button>
                 <button class="btn sm primary" id="btnShortRecord"><span class="rec-dot"></span> Render Video</button>
@@ -2031,6 +2034,46 @@
     document.getElementById("ttsText").value = (tl.captions || []).map(c => c.text).join(". ");
   });
   document.getElementById("btnCancelTts").addEventListener("click", () => ttsModal.classList.remove("open"));
+  document.getElementById("btnLint3d").addEventListener("click", async () => {
+    const st = document.getElementById("shortStatus");
+    st.textContent = "Running 3D spatial & camera linter...";
+    try {
+      const r = await fetch("/api/lint");
+      const d = await r.json();
+      if (d.errors > 0) {
+        st.style.color = "#f87171";
+        st.textContent = `LINT FAIL: ${d.errors} err, ${d.warnings} warn (${d.elapsed_ms}ms)`;
+      } else if (d.warnings > 0) {
+        st.style.color = "#fbbf24";
+        st.textContent = `LINT WARN: 0 err, ${d.warnings} warn (${d.elapsed_ms}ms)`;
+      } else {
+        st.style.color = "#34d399";
+        st.textContent = `LINT OK: ${d.parts_checked} parts, ${d.shots_checked} shots (${d.elapsed_ms}ms)`;
+      }
+      if (d.summary_text) {
+        const obs = document.getElementById("obsLog");
+        if (obs) obs.textContent = d.summary_text;
+      }
+    } catch (e) {
+      st.textContent = "Lint error: " + e;
+    }
+  });
+  document.getElementById("btnContactSheet").addEventListener("click", () => {
+    window.open(`/api/snapshot?grid=4x3&safe_zones=1&ts=${Date.now()}`, "_blank");
+  });
+  document.getElementById("btnReframeShots").addEventListener("click", async () => {
+    const st = document.getElementById("shortStatus");
+    st.textContent = "Syncing @word cues & reframing shots...";
+    try {
+      const r = await fetch("/api/director/reframe", { method: "POST" });
+      const d = await r.json();
+      await fetchState();
+      st.style.color = "#38bdf8";
+      st.textContent = `Synced (${d.cues?.resolved?.length || 0} cues, ${d.reframed || 0} shots reframed)`;
+    } catch (e) {
+      st.textContent = "Sync error: " + e;
+    }
+  });
   document.getElementById("btnRunTts").addEventListener("click", async () => {
     const btn = document.getElementById("btnRunTts");
     const st = document.getElementById("ttsStatus");

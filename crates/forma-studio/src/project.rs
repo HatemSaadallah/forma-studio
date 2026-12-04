@@ -35,6 +35,42 @@ fn default_step() -> f64 {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExternalAssetDef {
+    /// Unique part/node name inside the scene & timeline (e.g. "cargo_heli", "anchor_avatar")
+    pub name: String,
+    /// Relative path inside project (e.g. "assets/cargo_heli.glb")
+    pub path: String,
+    /// Uniform scale multiplier (applied before target_size if target_size is None)
+    #[serde(default = "default_one_f64")]
+    pub scale: f64,
+    /// Optional target max bounding-box dimension in project units (e.g. `19.0` to normalize a mesh to 19 units long)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_size: Option<f64>,
+    /// World translation `[x, y, z]` in Forma Z-up coordinates
+    #[serde(default)]
+    pub pos: [f64; 3],
+    /// Euler rotation `[rx, ry, rz]` in degrees
+    #[serde(default)]
+    pub rot_deg: [f64; 3],
+    /// Automatically rest the asset's lowest Z vertex on `pos[2]` (default true)
+    #[serde(default = "default_true_bool")]
+    pub ground_z0: bool,
+    /// Convert standard glTF Y-up coordinates into Forma Z-up `(x, -z, y)` (default true)
+    #[serde(default = "default_true_bool")]
+    pub y_up_to_z_up: bool,
+    /// Optional embedded glTF skeletal animation clip name to play on the timeline
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip: Option<String>,
+}
+
+fn default_one_f64() -> f64 {
+    1.0
+}
+fn default_true_bool() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FormaManifest {
     pub name: String,
     #[serde(default)]
@@ -47,6 +83,9 @@ pub struct FormaManifest {
     pub params: BTreeMap<String, ParamDef>,
     #[serde(default = "default_exports")]
     pub exports: Vec<String>,
+    /// External `.glb` / `.vrm` 3D assets composed alongside procedural `.forma` parts
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub assets: Vec<ExternalAssetDef>,
 }
 
 fn default_unit() -> String {
@@ -74,6 +113,7 @@ impl Default for FormaManifest {
             entry: default_entry(),
             params: BTreeMap::new(),
             exports: default_exports(),
+            assets: Vec::new(),
         }
     }
 }
@@ -561,6 +601,7 @@ pub fn init_project(root: &Path, name: &str, template: &str) -> Result<FormaMani
                 entry: "assembly.forma".into(),
                 params,
                 exports: default_exports(),
+                assets: Vec::new(),
             };
             let design = "# 3D Video Brief — Forma-Bot Quantum Core Short (9:16)\n\n\
                 - **Format:** 12-second 9:16 vertical 3D video (`timeline.json`).\n\
@@ -831,6 +872,7 @@ core_ring_outer = torus({{core_r}} + 15.0, 2.8)
                 entry: "assembly.forma".into(),
                 params,
                 exports: default_exports(),
+                assets: Vec::new(),
             };
             let design = "# Design Brief — Parametric Mounting Flange\n\n\
                 - **Units:** Millimeters (`mm`), Z-up.\n\
@@ -913,6 +955,7 @@ section(flange, {{thickness}} * 0.5)
                 entry: "assembly.forma".into(),
                 params,
                 exports: default_exports(),
+                assets: Vec::new(),
             };
             let design = "# Design Brief — Ceramic Mug\n\n\
                 - **Units:** Millimeters (`mm`), Z-up.\n\
@@ -957,6 +1000,7 @@ section(mug, {{height}} * 0.5)
                 entry: "assembly.forma".into(),
                 params,
                 exports: default_exports(),
+                assets: Vec::new(),
             };
             let design = "# Design Brief\n\nDescribe your 3D model, target dimensions, and constraints here.\n";
             let part_main = "\
@@ -1047,6 +1091,7 @@ part = box({{size}}, {{size}}, {{size}}, z0=0)
                 entry: "assembly.forma".into(),
                 params,
                 exports: default_exports(),
+                assets: Vec::new(),
             };
             let design = "# Design Brief — Anodized Electronics Enclosure\n\n\
                 - **Units:** Millimeters (`mm`), Z-up.\n\
