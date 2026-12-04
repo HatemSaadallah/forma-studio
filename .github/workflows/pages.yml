@@ -6,6 +6,8 @@ on:
     paths:
       - "site/**"
       - "assets/**"
+      - "packaging/install.ps1"
+      - "packaging/install.sh"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -25,7 +27,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Stage static site + assets
         run: |
           mkdir -p _site/assets

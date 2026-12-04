@@ -1,6 +1,6 @@
 # Forma Studio (`forma-studio`)
 
-A **HyperFrames-style agent-native 3D modeling studio, project CLI, parametric registry, and autonomous Rust AI agent** built on top of **Forma**.
+A **HyperFrames-style 3D video studio, project CLI, parametric registry, and Rust AI agent** built on top of **Forma**. See the [root README](../../README.md) for install, the video workflow, updates and releases, and [CHANGELOG.md](../../CHANGELOG.md) for versions.
 
 - **Opt-in workspace crate** (excluded from `default-members` — adds `0` bytes and `0` MCP tokens to core `forma` / `forma-mcp`).
 - **Single native Rust binary** serving a zero-dependency, offline-capable **WebGL2 PBR Studio GUI** with live hot-reload.
@@ -15,7 +15,7 @@ cargo build --release -p forma-studio
 
 # 1. Scaffold a new multi-part parametric 3D project
 ./target/release/forma-studio init my-enclosure --template enclosure
-# Templates: enclosure | flange | mug | blank
+# Templates: short | enclosure | flange | mug | blank
 
 # 2. Launch the interactive WebGL2 Studio GUI (auto-opens browser + live hot-reload)
 ./target/release/forma-studio preview my-enclosure

@@ -553,7 +553,7 @@
       <div class="container">
         <div class="pill">
           <span class="dot"></span>
-          <span>v0.4.2 &middot; Pure Rust &middot; Windows, macOS, Debian, Fedora &amp; Arch</span>
+          <span id="hero-version">v0.5.0 &middot; Pure Rust &middot; Windows, macOS, Debian, Fedora &amp; Arch</span>
         </div>
         <h1>
           <span class="gradient-text">HyperFrames for 3D Video.</span><br />
@@ -659,7 +659,7 @@
         <div class="section-head">
           <div class="eyebrow">Engine Architecture</div>
           <h2>Everything Needed for Agent-Native 3D Video Production</h2>
-          <p>Zero external browser build steps, zero Electron bloat, and deterministic output across CLI, MCP, and HyperFrames.</p>
+          <p>One native binary, no Electron, and the same deterministic output from the UI and the CLI.</p>
         </div>
 
         <div class="features-grid">
@@ -685,8 +685,8 @@
           </div>
           <div class="card">
             <div class="card-icon">&#10022;</div>
-            <h3>HyperFrames + AI Director</h3>
-            <p>Includes vendored HyperFrames Studio integration, <code>forma-3d</code> skill pack, and an autonomous Rust AI Director agent (OpenAI, Anthropic, Gemini, Ollama, OpenRouter).</p>
+            <h3>CLI + AI Director</h3>
+            <p>Script every step from the terminal (<code>tts</code>, <code>cue</code>, <code>shot</code>, <code>lint</code>, <code>snapshot</code>) or let the AI director edit the scene (OpenAI, Anthropic, Gemini, Ollama, OpenRouter).</p>
           </div>
           <div class="card">
             <div class="card-icon">&#8681;</div>
@@ -825,7 +825,9 @@ ring = torus(0.88, 0.08, 36, 16)
 
   <script>
     const REPO = "HatemSaadallah/forma-studio";
+    const VERSION = "0.5.0";
     const RELEASE_URL = `https://github.com/${REPO}/releases/latest`;
+    const DOWNLOAD_URL = `https://github.com/${REPO}/releases/download/studio-v${VERSION}`;
     const PAGES_BASE = "https://hatemsaadallah.github.io/forma-studio";
 
     const INSTALLERS = {
@@ -835,28 +837,28 @@ ring = torus(0.88, 0.08, 36, 16)
         linkText: "Download Windows -setup.exe / .zip \u2192"
       },
       macos: {
-        cmd: `curl -fsSL ${PAGES_BASE}/install.sh | sh`,
-        desc: "Auto-detects Apple Silicon (arm64) or Intel (x86_64). Universal .pkg and Homebrew formula (packaging/homebrew/forma-studio.rb) are also published on each release.",
+        cmd: `curl -fsSL ${PAGES_BASE}/install.sh | bash`,
+        desc: "Auto-detects Apple Silicon (arm64) or Intel (x86_64) and verifies SHA256SUMS.txt. A universal .pkg and a Homebrew formula are also attached to each release.",
         linkText: "Download macOS Universal .pkg \u2192"
       },
       debian: {
-        cmd: `curl -fLO ${RELEASE_URL}/download/forma-studio_0.4.2_amd64.deb && sudo apt install ./forma-studio_0.4.2_amd64.deb`,
-        desc: "Installs all three binaries into /usr/bin and registers the Forma Studio desktop launcher. You can also use curl -fsSL .../install.sh | sh.",
+        cmd: `curl -fLO ${DOWNLOAD_URL}/forma-studio_${VERSION}_amd64.deb && sudo apt install ./forma-studio_${VERSION}_amd64.deb`,
+        desc: "Installs all three binaries into /usr/bin and registers the Forma Studio desktop launcher. You can also use curl -fsSL .../install.sh | bash.",
         linkText: "Download Debian/Ubuntu .deb \u2192"
       },
       fedora: {
-        cmd: `sudo dnf install ${RELEASE_URL}/download/forma-studio-0.4.2-1.x86_64.rpm`,
+        cmd: `sudo dnf install ${DOWNLOAD_URL}/forma-studio-${VERSION}-1.x86_64.rpm`,
         desc: "Built natively in a Fedora 41 container with rpmbuild, installing binaries to /usr/bin and desktop integration.",
         linkText: "Download Fedora/RHEL .rpm \u2192"
       },
       arch: {
-        cmd: `curl -fLO ${RELEASE_URL}/download/forma-studio-0.4.2-1-x86_64.pkg.tar.zst && sudo pacman -U forma-studio-0.4.2-1-x86_64.pkg.tar.zst`,
-        desc: "Pre-built pacman package or build locally via packaging/arch/PKGBUILD with makepkg -si.",
+        cmd: `curl -fLO ${DOWNLOAD_URL}/forma-studio-${VERSION}-1-x86_64.pkg.tar.zst && sudo pacman -U forma-studio-${VERSION}-1-x86_64.pkg.tar.zst`,
+        desc: "Pre-built pacman package, or build locally with the PKGBUILD attached to each release (makepkg -si).",
         linkText: "Download Arch .pkg.tar.zst & PKGBUILD \u2192"
       },
       source: {
         cmd: `git clone https://github.com/${REPO}.git && cd forma-studio && cargo build --release -p forma-cli -p forma-mcp -p forma-studio`,
-        desc: "Requires Rust 1.85+ (pure Rust, zero C/C++ build dependencies).",
+        desc: "Requires a stable Rust toolchain.",
         linkText: "View source on GitHub \u2192"
       }
     };
