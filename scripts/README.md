@@ -38,13 +38,21 @@ Helper scripts for launching the local Studio UIs and rendering deterministic 10
 
 ## 2. Headless Frame-Accurate MP4 Video Renderer (`render_video.py`)
 
-Renders any `forma-studio` project with a `timeline.json` (and optional neural TTS voiceover track) deterministically via headless Chrome/Edge CDP + FFmpeg:
+Forma Studio renders the PBR scene, camera animation and captions at each frame timestamp in headless Chrome or Edge. It streams lossless PNG frames to FFmpeg, which handles the SDR color conversion, audio mix level, and H.264/AAC MP4 delivery.
 
 ```powershell
 # Install lightweight Python helpers once
 pip install websocket-client imageio-ffmpeg
 
-# Render 1080x1920 H.264 + AAC YouTube Short at 24 fps
-python scripts/render_video.py examples/arabic-news-short examples/arabic-news-short/dist/hormuz_short.mp4 24
-python scripts/render_video.py examples/character-short examples/character-short/dist/character_short.mp4 24
+# Render a 720x1280 review clip
+python scripts/render_video.py examples/character-short examples/character-short/dist/review.mp4 24 --quality preview
+
+# Render native 1080x1920 with mild sharpening and two-pass loudness normalization
+python scripts/render_video.py examples/arabic-news-short examples/arabic-news-short/dist/hormuz_short.mp4 24 --normalize-audio --sharpen
 ```
+
+`--quality delivery` is the default. Studio draws the geometry and caption text at the final resolution, and FFmpeg encodes with CRF 17. Delivery supports 1080×1920, 1920×1080, and 1080×1080 according to the timeline aspect ratio. Preview uses the editor resolution and a faster encode.
+
+`--sharpen` applies a light luma-only filter. `--normalize-audio` measures the timeline mix before export and targets −16 LUFS with a −2 dBTP ceiling. FFmpeg pads shorter audio tracks with silence through the final video frame.
+
+The script uses the FFmpeg binary provided by `imageio-ffmpeg`. Set `IMAGEIO_FFMPEG_EXE` to use an installed build with the `libx264` encoder and the `colorspace`, `unsharp`, and `loudnorm` filters.

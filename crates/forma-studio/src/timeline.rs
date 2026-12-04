@@ -241,7 +241,7 @@ pub struct CaptionClip {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OverlayClip {
     pub id: String,
-    /// "stat_card" | "lower_third" | "source_pill"
+    /// "stat_card" | "lower_third" | "source_pill" | "world_label"
     pub kind: String,
     pub start: f64,
     pub end: f64,
@@ -262,6 +262,9 @@ pub struct OverlayClip {
     /// "top_center" | "top_right" | "top_left" | "mid_top" | "bottom"
     #[serde(default = "default_overlay_pos")]
     pub position: String,
+    /// World coordinates for a label that follows the camera.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub anchor: Option<[f64; 3]>,
 }
 
 fn default_overlay_pos() -> String {

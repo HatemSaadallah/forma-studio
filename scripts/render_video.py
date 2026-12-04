@@ -2,7 +2,7 @@
 Forma Studio — Deterministic Frame-Accurate 3D Video Renderer (HyperFrames for 3D).
 
 Usage:
-  python scripts/render_video.py <project_dir> <output.mp4> [fps=24]
+  python scripts/render_video.py <project_dir> <output.mp4> [fps=24] [--quality preview|delivery]
 
 Example:
   python scripts/render_video.py examples/arabic-news-short examples/arabic-news-short/dist/short.mp4 24
@@ -12,19 +12,49 @@ Requires:
   - Chrome or Microsoft Edge installed locally
   - `pip install websocket-client imageio-ffmpeg`
 """
+import argparse
 import base64
 import json
+import math
 import os
 import shutil
 import socket
 import subprocess
-import sys
+import struct
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
 
 import imageio_ffmpeg
 import websocket
+
+FRAME_SIZES = {
+    "9:16": ((720, 1280), (1080, 1920)),
+    "16:9": ((1280, 720), (1920, 1080)),
+    "1:1": ((900, 900), (1080, 1080)),
+}
+LOUDNESS_TARGET = "loudnorm=I=-16:LRA=11:TP=-2"
+
+
+def audio_filter(ffmpeg_bin: str, path: Path, duration: float, normalize: bool) -> str:
+    if not normalize:
+        return "apad"
+
+    measured = subprocess.run(
+        [ffmpeg_bin, "-hide_banner", "-nostats", "-t", str(duration), "-i", str(path),
+         "-vn", "-af", f"{LOUDNESS_TARGET}:print_format=json", "-f", "null", "-"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", check=True,
+    )
+    stats, _ = json.JSONDecoder().raw_decode(measured.stderr[measured.stderr.rindex("{"):])
+    fields = {
+        "measured_I": "input_i", "measured_LRA": "input_lra", "measured_TP": "input_tp",
+        "measured_thresh": "input_thresh", "offset": "target_offset",
+    }
+    if not all(math.isfinite(float(stats[field])) for field in fields.values()):
+        return "apad"
+    values = ":".join(f"{option}={stats[field]}" for option, field in fields.items())
+    return f"atrim=end={duration},{LOUDNESS_TARGET}:{values}:linear=true,apad"
 
 
 def free_port() -> int:
@@ -83,25 +113,39 @@ def cdp_eval(ws, msg_id: int, expr: str):
 
 
 def main():
-    if len(sys.argv) < 3:
-        print("Usage: python scripts/render_video.py <project_dir> <output.mp4> [fps=24]")
-        sys.exit(2)
-
+    parser = argparse.ArgumentParser(description="Render a Forma Studio timeline to MP4.")
+    parser.add_argument("project_dir", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("fps", type=int, nargs="?", default=24)
+    parser.add_argument("--quality", choices=("preview", "delivery"), default="delivery")
+    parser.add_argument("--sharpen", action="store_true", help="Apply a light luma-only sharpen in FFmpeg.")
+    parser.add_argument("--normalize-audio", action="store_true", help="Normalize to -16 LUFS with a -2 dBTP ceiling.")
+    args = parser.parse_args()
+    if args.fps < 1:
+        parser.error("fps must be positive")
     repo_root = Path(__file__).resolve().parent.parent
-    project_dir = Path(sys.argv[1]).resolve()
-    out_mp4 = Path(sys.argv[2]).resolve()
-    fps = int(sys.argv[3]) if len(sys.argv) > 3 else 24
+    project_dir = args.project_dir.resolve()
+    out_mp4 = args.output.resolve()
+    fps = args.fps
 
     tl = json.loads((project_dir / "timeline.json").read_text(encoding="utf-8"))
     duration = float(tl.get("duration", 12.0))
-    aspect = tl.get("aspect", "9:16")
-    out_scale = "1920:1080" if aspect == "16:9" else ("1080:1080" if aspect == "1:1" else "1080:1920")
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError("Timeline duration must be finite and positive")
+    total_frames = max(1, round(duration * fps))
+    preview_size, delivery_size = FRAME_SIZES.get(tl.get("aspect"), FRAME_SIZES["9:16"])
+    delivery = args.quality == "delivery"
+    width, height = delivery_size if delivery else preview_size
+    pixel_scale = width / preview_size[0]
     audio_rel = tl.get("audio")
     audio_path = (project_dir / audio_rel) if audio_rel else None
 
     studio_bin = find_studio_bin(repo_root)
     chrome_bin = find_browser_bin()
     ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
+    audio_fx = None
+    if audio_path and audio_path.is_file():
+        audio_fx = audio_filter(ffmpeg_bin, audio_path, total_frames / fps, args.normalize_audio)
 
     studio_port = free_port()
     cdp_port = free_port()
@@ -113,7 +157,7 @@ def main():
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     chrome_proc = None
-    ff_proc = None
+    temp_mp4 = None
     ws = None
 
     try:
@@ -124,7 +168,7 @@ def main():
             except Exception:
                 time.sleep(0.1)
 
-        studio_url = f"http://127.0.0.1:{studio_port}/?stage=shorts&autoplay=0"
+        studio_url = f"http://127.0.0.1:{studio_port}/?stage=shorts&autoplay=0&capture=1"
         chrome_proc = subprocess.Popen([
             str(chrome_bin),
             "--headless=new",
@@ -155,7 +199,7 @@ def main():
         if not ws_url:
             raise RuntimeError("Failed to connect to headless browser CDP")
 
-        ws = websocket.create_connection(ws_url, timeout=30)
+        ws = websocket.create_connection(ws_url, timeout=30, suppress_origin=True)
         mid = 1
         for _ in range(80):
             ready = cdp_eval(
@@ -166,39 +210,64 @@ def main():
             if ready:
                 break
             time.sleep(0.15)
+        else:
+            raise RuntimeError("Forma Studio did not load the scene in the headless browser")
 
-        total_frames = int(round(duration * fps))
         out_mp4.parent.mkdir(parents=True, exist_ok=True)
-        print(f"Rendering {total_frames} frames ({duration:.2f}s @ {fps}fps, {out_scale}) -> {out_mp4}")
+        print(f"Rendering {total_frames} frames ({duration:.2f}s @ {fps} fps, {width}x{height}) -> {out_mp4}")
 
         ff_cmd = [
             ffmpeg_bin, "-y",
             "-f", "image2pipe", "-vcodec", "png", "-framerate", str(fps), "-i", "-",
         ]
-        if audio_path and audio_path.is_file():
-            ff_cmd += ["-i", str(audio_path), "-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "192k"]
-        ff_cmd += [
-            "-vf", f"scale={out_scale}:flags=lanczos",
-            "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p",
-            "-movflags", "+faststart", "-shortest", str(out_mp4),
+        if audio_fx is not None:
+            ff_cmd += ["-i", str(audio_path), "-map", "0:v:0", "-map", "1:a:0",
+                       "-af", audio_fx, "-c:a", "aac", "-ar", "48000", "-b:a", "192k"]
+        video_filters = [
+            f"scale={width}:{height}:flags=lanczos:out_color_matrix=bt709:out_range=tv",
+            "colorspace=iall=bt709:itrc=iec61966-2-1:all=bt709",
         ]
-        ff_proc = subprocess.Popen(ff_cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        if args.sharpen:
+            video_filters.append("unsharp=5:5:0.25:5:5:0")
+        ff_cmd += [
+            "-vf", ",".join(video_filters), "-c:v", "libx264",
+            "-preset", "medium" if delivery else "veryfast", "-crf", "17" if delivery else "23",
+            "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709",
+            "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart",
+            "-shortest",
+        ]
+        with tempfile.NamedTemporaryFile(dir=out_mp4.parent, suffix=".mp4", delete=False) as pending:
+            temp_mp4 = Path(pending.name)
+        with tempfile.TemporaryFile() as ff_log:
+            ff_proc = subprocess.Popen(ff_cmd + [str(temp_mp4)], stdin=subprocess.PIPE,
+                                       stdout=subprocess.DEVNULL, stderr=ff_log)
 
-        t0 = time.time()
-        for f in range(total_frames):
-            t_sec = f / fps
-            data_url = cdp_eval(ws, mid, f"window.__formaSeek({t_sec:.4f})")
-            mid += 1
-            png_bytes = base64.b64decode(data_url.split(",", 1)[1])
-            ff_proc.stdin.write(png_bytes)
-            if f > 0 and f % (fps * 10) == 0:
-                print(f"  progress: {f}/{total_frames} ({t_sec:.1f}s) in {time.time() - t0:.1f}s")
+            t0 = time.time()
+            try:
+                with ff_proc.stdin as frames:
+                    for f in range(total_frames):
+                        t_sec = f / fps
+                        data_url = cdp_eval(ws, mid, f"window.__formaSeek({t_sec}, {pixel_scale})")
+                        mid += 1
+                        png = base64.b64decode(data_url.split(",", 1)[1])
+                        if f == 0 and struct.unpack_from(">II", png, 16) != (width, height):
+                            raise RuntimeError("Forma Studio returned the wrong frame size. Rebuild forma-studio.")
+                        frames.write(png)
+                        if f > 0 and f % (fps * 10) == 0:
+                            print(f"  progress: {f}/{total_frames} ({t_sec:.1f}s) in {time.time() - t0:.1f}s")
+            except BrokenPipeError:
+                if ff_proc.wait() == 0:
+                    raise
+            except BaseException:
+                if ff_proc.poll() is None:
+                    ff_proc.terminate()
+                ff_proc.wait()
+                raise
+            if ff_proc.wait() != 0:
+                ff_log.seek(0)
+                raise RuntimeError(f"FFmpeg failed: {ff_log.read().decode('utf-8', 'replace')[-1600:]}")
 
-        ff_proc.stdin.close()
-        _, ff_err = ff_proc.communicate()
-        if ff_proc.returncode != 0:
-            raise RuntimeError(f"FFmpeg failed: {ff_err.decode('utf-8', 'ignore')[-800:]}")
-
+        temp_mp4.replace(out_mp4)
         mb = out_mp4.stat().st_size / (1024 * 1024)
         print(f"DONE in {time.time() - t0:.1f}s -> {out_mp4} ({mb:.2f} MB)")
     finally:
@@ -209,6 +278,8 @@ def main():
             chrome_proc.terminate()
         if studio_proc:
             studio_proc.terminate()
+        if temp_mp4 is not None:
+            temp_mp4.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

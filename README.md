@@ -181,8 +181,10 @@ forma-studio agent ./my-short \
 ### D. Render Frame-Accurate 1080×1920 MP4 Headlessly
 ```bash
 pip install websocket-client imageio-ffmpeg
-python scripts/render_video.py ./examples/arabic-news-short ./examples/arabic-news-short/dist/hormuz_arabic_short_60s.mp4 24
+python scripts/render_video.py ./examples/arabic-news-short ./examples/arabic-news-short/dist/hormuz_arabic_short_60s.mp4 24 --normalize-audio
 ```
+
+Forma Studio renders the scene and captions at the delivery resolution. FFmpeg converts the frames to Rec.709 and encodes the MP4. See [the rendering options](scripts/README.md#2-headless-frame-accurate-mp4-video-renderer-render_videopy) for faster previews, sharpening, and narration leveling.
 
 ---
 

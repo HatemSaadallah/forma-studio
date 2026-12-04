@@ -1411,7 +1411,7 @@
           if (a.rot_deg_from && a.rot_deg_to) {
             addRot(a.target, lerp(a.rot_deg_from[0], a.rot_deg_to[0], eu), lerp(a.rot_deg_from[1], a.rot_deg_to[1], eu), lerp(a.rot_deg_from[2], a.rot_deg_to[2], eu));
           }
-          if (a.scale_from !== undefined && a.scale_to !== undefined) {
+          if (a.scale_from != null && a.scale_to != null) {
             const e = local.get(a.target);
             if (e) e.scale *= lerp(a.scale_from, a.scale_to, eu);
           }
@@ -1587,6 +1587,7 @@
 
     cam.yaw = saved.yaw; cam.pitch = saved.pitch; cam.dist = saved.dist;
     cam.target = saved.target; cam.clipAxis = saved.ca; cam.clipNorm = saved.cn;
+    return mvp;
   }
 
   function activeTimeline() {
@@ -1677,7 +1678,7 @@
     document.getElementById("vidTimecode").textContent = `${videoState.t.toFixed(2).padStart(5, "0")}s / ${dur.toFixed(2)}s`;
   }
 
-  function renderVideoFrame(nowMs) {
+  function renderVideoFrame(nowMs, pixelScale = 1) {
     if (!gl || !shortsCtx) return;
     const tl = activeTimeline();
     const dur = Math.max(0.5, tl.duration || 10.0);
@@ -1700,9 +1701,12 @@
     // Aspect ratio sizing
     const asp = videoState.aspect || tl.aspect || "9:16";
     const [W, H] = asp === "16:9" ? [1280, 720] : asp === "1:1" ? [900, 900] : [720, 1280];
-    if (shortsCanvas.width !== W || shortsCanvas.height !== H) {
-      shortsCanvas.width = W; shortsCanvas.height = H;
+    const pixelWidth = Math.round(W * pixelScale);
+    const pixelHeight = Math.round(H * pixelScale);
+    if (shortsCanvas.width !== pixelWidth || shortsCanvas.height !== pixelHeight) {
+      shortsCanvas.width = pixelWidth; shortsCanvas.height = pixelHeight;
     }
+    shortsCtx.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
 
     // Evaluate camera shot at time `t`
     const t = videoState.t;
@@ -1735,8 +1739,12 @@
 
     // Render transparent cinematic PBR 3D scene offscreen
     const glW = W, glH = asp === "9:16" ? 1040 : H;
-    if (canvas.width !== glW || canvas.height !== glH) { canvas.width = glW; canvas.height = glH; }
-    renderWebGLToCurrentCanvas(camOpts);
+    const glPixelWidth = Math.round(glW * pixelScale);
+    const glPixelHeight = Math.round(glH * pixelScale);
+    if (canvas.width !== glPixelWidth || canvas.height !== glPixelHeight) {
+      canvas.width = glPixelWidth; canvas.height = glPixelHeight;
+    }
+    const viewProjection = renderWebGLToCurrentCanvas(camOpts);
 
     // Cinematic broadcast studio backdrop (deep obsidian + volumetric spotlight + subtle parallax grid glow)
     const bg = tl.background || {};
@@ -1772,7 +1780,7 @@
     shortsCtx.save();
     shortsCtx.globalCompositeOperation = "screen";
     shortsCtx.globalAlpha = 0.24;
-    shortsCtx.filter = "blur(14px) brightness(1.25)";
+    shortsCtx.filter = `blur(${14 * pixelScale}px) brightness(1.25)`;
     shortsCtx.drawImage(canvas, 0, yOff, glW, glH);
     shortsCtx.restore();
     shortsCtx.drawImage(canvas, 0, yOff, glW, glH);
@@ -1823,6 +1831,34 @@
     // HyperFrames-style Kinetic Broadcast Overlays (Stat Cards, Lower Thirds, Source Pills)
     for (const ov of tl.overlays || []) {
       if (t < ov.start || t > ov.end) continue;
+      if (ov.kind === "world_label") {
+        if (!ov.anchor || !viewProjection || t >= ov.end) continue;
+        const [x, y, z] = ov.anchor;
+        const m = viewProjection;
+        const w = m[3] * x + m[7] * y + m[11] * z + m[15];
+        if (w <= 0) continue;
+        const nx = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w;
+        const ny = (m[1] * x + m[5] * y + m[9] * z + m[13]) / w;
+        if (Math.abs(nx) > 1 || Math.abs(ny) > 1) continue;
+        const px = (nx + 1) * glW / 2;
+        const py = yOff + (1 - ny) * glH / 2;
+        const fontSize = Math.min(37, Math.max(19, 3500 / w));
+        shortsCtx.save();
+        shortsCtx.direction = tl.rtl || hasArabic(ov.title) ? "rtl" : "ltr";
+        shortsCtx.textAlign = "center";
+        shortsCtx.textBaseline = "middle";
+        shortsCtx.fillStyle = ov.accent || "#f1f5f9";
+        shortsCtx.strokeStyle = "#0a101d";
+        shortsCtx.lineWidth = 3;
+        shortsCtx.font = `700 ${Math.round(fontSize * 0.7)}px "Segoe UI", "Tahoma", sans-serif`;
+        shortsCtx.strokeText(ov.title || "", px, py - fontSize * 0.85);
+        shortsCtx.fillText(ov.title || "", px, py - fontSize * 0.85);
+        shortsCtx.font = `800 ${Math.round(fontSize)}px "Segoe UI", "Tahoma", sans-serif`;
+        shortsCtx.strokeText(ov.value || "", px, py);
+        shortsCtx.fillText(ov.value || "", px, py);
+        shortsCtx.restore();
+        continue;
+      }
       const dtIn = Math.min(1, (t - ov.start) / 0.32);
       const dtOut = Math.min(1, (ov.end - t) / 0.24);
       const alpha = Math.max(0, Math.min(1, dtIn * dtOut));
@@ -2132,11 +2168,12 @@
   });
 
   // Expose deterministic seek hook for headless frame-accurate rendering (HyperFrames-style!)
-  window.__formaSeek = (tSec) => {
+  window.__formaSeek = (tSec, pixelScale = 1) => {
+    if (!gl) throw new Error("WebGL is unavailable for frame capture");
     videoState.playing = false;
     videoState.t = Number(tSec) || 0;
     state.activeStage = "shorts";
-    renderVideoFrame(performance.now());
+    renderVideoFrame(performance.now(), pixelScale);
     return shortsCanvas.toDataURL("image/png");
   };
 
@@ -2199,12 +2236,13 @@
     rec.start();
   });
 
+  const captureMode = new URLSearchParams(location.search).get("capture") === "1";
   function renderFrame(nowMs) {
     if (gl && state.activeStage === "viewport") {
       if (cam.spin) cam.yaw += 0.008;
       resizeCanvas();
       renderWebGLToCurrentCanvas();
-    } else if (gl && state.activeStage === "shorts") {
+    } else if (gl && state.activeStage === "shorts" && !captureMode) {
       renderVideoFrame(nowMs || performance.now());
       syncAudioToPlayhead(false);
     }

@@ -100,6 +100,9 @@ pub struct VoicePreset {
 }
 
 pub const VOICE_PRESETS: &[VoicePreset] = &[
+    VoicePreset { provider: "edge", id: "ar-JO-TaimNeural", label: "Arabic (Levantine · Jordan Male · Conversational)", lang: "ar" },
+    VoicePreset { provider: "edge", id: "ar-SY-LaithNeural", label: "Arabic (Levantine · Syria Male)", lang: "ar" },
+    VoicePreset { provider: "edge", id: "ar-LB-RamiNeural", label: "Arabic (Levantine · Lebanon Male)", lang: "ar" },
     VoicePreset { provider: "edge", id: "ar-SA-HamedNeural", label: "Arabic (Saudi Male · News)", lang: "ar" },
     VoicePreset { provider: "edge", id: "ar-SA-ZariyahNeural", label: "Arabic (Saudi Female)", lang: "ar" },
     VoicePreset { provider: "edge", id: "ar-EG-ShakirNeural", label: "Arabic (Egyptian Male)", lang: "ar" },
