@@ -10,6 +10,11 @@ workspace version. Releases are tagged `studio-v<version>`.
 
 ## [Unreleased]
 
+### Fixed
+
+- `irm .../install.ps1 | iex` failed because the script started with a UTF-8 BOM.
+- `forma-studio update` printed Windows paths with a `\\?\` prefix.
+
 ## [0.5.0] - 2026-12-04
 
 First versioned release of Forma Studio as a standalone desktop app and CLI.

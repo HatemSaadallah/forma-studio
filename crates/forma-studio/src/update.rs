@@ -582,7 +582,8 @@ pub fn run_update(check_only: bool) -> Result<(), String> {
 
     println!("Updated forma-studio {CURRENT_VERSION} -> {}", latest.version);
     for p in installed {
-        println!("  replaced {}", p.display());
+        let shown = p.display().to_string();
+        println!("  replaced {}", shown.strip_prefix(r"\\?\").unwrap_or(&shown));
     }
     Ok(())
 }
