@@ -1,4 +1,4 @@
-﻿param(
+param(
   [string]$Version = "latest",
   [string]$Repo = "HatemSaadallah/forma-studio",
   [string]$LocalBinDir = "",
